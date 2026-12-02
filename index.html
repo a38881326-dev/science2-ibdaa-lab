@@ -43,32 +43,32 @@
 </head>
 <body class="text-slate-800 antialiased selection:bg-pink-200 selection:text-pink-900">
 
-  <!-- الشريط العلوي الثابت -->
-  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b-2 border-pink-200 shadow-sm">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <button onclick="App.showView('home')" class="flex items-center gap-2.5 text-right group">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-500 via-purple-500 to-amber-400 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition">
+  <!-- الشريط العلوي الثابت المتوافق ١٠٠٪ مع شاشات الجوال -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-2 border-pink-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-2.5 sm:px-6 py-2 flex items-center justify-between gap-1.5">
+      <button onclick="App.showView('home')" class="flex items-center gap-2 text-right group min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-pink-500 via-purple-500 to-amber-400 text-white flex items-center justify-center text-lg sm:text-xl shadow-sm shrink-0 group-hover:scale-105 transition">
           🔬
         </div>
-        <div>
-          <div class="text-sm sm:text-base font-black text-slate-800 leading-tight">نجمات مختبر الإبداع</div>
-          <div class="text-[11px] font-bold text-slate-500">الابتدائية الحادية والستون • علوم ثاني ابتدائي ف١</div>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-base font-black text-slate-800 leading-tight truncate">نجمات مختبر الإبداع</div>
+          <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 truncate hidden xs:block sm:block">الابتدائية الحادية والستون • علوم ثاني</div>
         </div>
       </button>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 shrink-0">
         <div id="header-student-pill"></div>
         <button
           id="header-sound-btn"
           onclick="App.toggleSound()"
-          class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-base transition"
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-sm sm:text-base transition shrink-0"
           title="الصوت"
         >
           🔊
         </button>
         <button
           onclick="TeacherDashboard.openAuthModal()"
-          class="px-3 py-2 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1"
+          class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white text-[11px] sm:text-xs font-extrabold shadow-sm transition flex items-center gap-1 shrink-0"
         >
           <span>👩‍🏫</span><span class="hidden sm:inline">بوابة المعلمة</span>
         </button>

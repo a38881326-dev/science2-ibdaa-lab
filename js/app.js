@@ -12,6 +12,8 @@ window.App = {
   classifyState: { selectedItemId: null, matched: {} },
   orderState: { pickedIds: [], pool: [] },
   thinkState: { answeredCorrect: false },
+  raceState: { stepIdx: 0, finished: false, shuffledChoices: [] },
+  starCatchState: { caughtIds: [], shuffledItems: [] },
 
   init() {
     window.DataStore.init();
@@ -52,17 +54,17 @@ window.App = {
     if (stu) {
       const av = window.STUDENT_AVATARS.find((a) => a.id === stu.avatarId) || window.STUDENT_AVATARS[0];
       badgeBox.innerHTML = `
-        <div class="flex items-center gap-2 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full border-2 border-pink-300 shadow-sm">
-          <div class="w-7 h-7 rounded-full overflow-hidden shrink-0">${av.svg}</div>
-          <span class="text-xs sm:text-sm font-extrabold text-pink-800">${this.escapeHtml(stu.displayName)}</span>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-800">${this.escapeHtml(stu.className)}</span>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800">⭐ ${stu.stars || 0}</span>
-          <button onclick="App.switchStudent()" title="تبديل الطالبة" class="text-xs text-slate-500 hover:text-rose-600 font-bold pr-1">خروج</button>
+        <div class="flex items-center gap-1.5 sm:gap-2 bg-white/95 backdrop-blur px-2 sm:px-3 py-1 rounded-full border-2 border-pink-300 shadow-sm">
+          <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full overflow-hidden shrink-0 border border-pink-200">${av.svg}</div>
+          <span class="text-[11px] sm:text-sm font-extrabold text-pink-800 max-w-[82px] sm:max-w-[160px] truncate">${this.escapeHtml(stu.displayName)}</span>
+          <span class="hidden md:inline-block px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-800">${this.escapeHtml(stu.className)}</span>
+          <span class="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black bg-amber-100 text-amber-800">⭐${stu.stars || 0}</span>
+          <button onclick="App.switchStudent()" title="تبديل الطالبة" class="text-[10px] sm:text-xs text-slate-500 hover:text-rose-600 font-bold">خروج</button>
         </div>
       `;
     } else {
       badgeBox.innerHTML = `
-        <span class="text-xs font-bold text-pink-700 bg-pink-50 px-3 py-1.5 rounded-full border border-pink-200">
+        <span class="hidden sm:inline-block text-xs font-bold text-pink-700 bg-pink-50 px-3 py-1.5 rounded-full border border-pink-200">
           ✨ سجلي اسمكِ وابدئي المغامرة!
         </span>
       `;
@@ -263,12 +265,12 @@ window.App = {
 
           <!-- نموذج دخول الطالبة السهل لعمر ٩ سنوات -->
           <form onsubmit="App.handleStudentLogin(event)" class="lg:col-span-7 bg-gradient-to-br from-pink-50/90 via-purple-50/70 to-sky-50/90 rounded-3xl p-4 sm:p-6 border-2 border-pink-200 space-y-4">
-            <!-- 1. اختيار الشخصية الكرتونية -->
+            <!-- 1. اختيار الشخصية الكرتونية الجذابة -->
             <div>
               <label class="block text-xs sm:text-sm font-black text-slate-800 mb-2">
-                ١. اختاري شخصيتكِ الكرتونية في المختبر 🎨:
+                ١. اختاري شخصيتكِ الكرتونية المفضلة 🎨:
               </label>
-              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                 ${window.STUDENT_AVATARS.map((av) => {
                   const selected = this.selectedAvatarId === av.id;
                   return `
@@ -277,12 +279,12 @@ window.App = {
                       onclick="App.selectLoginAvatar('${av.id}')"
                       class="p-2 rounded-2xl border-2 transition transform ${
                         selected
-                          ? "border-pink-500 bg-white scale-105 shadow-md ring-2 ring-pink-300"
-                          : "border-white/80 bg-white/60 hover:bg-white"
-                      } flex flex-col items-center gap-1"
+                          ? "border-pink-500 bg-white scale-105 shadow-lg ring-2 ring-pink-300"
+                          : "border-white/90 bg-white/75 hover:bg-white shadow-sm"
+                      } flex flex-col items-center gap-1.5"
                     >
-                      <div class="w-12 h-12 rounded-full overflow-hidden">${av.svg}</div>
-                      <span class="text-[10px] font-extrabold text-slate-700 truncate w-full text-center">${av.name}</span>
+                      <div class="w-16 h-16 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-pink-200 shadow-inner bg-pink-50">${av.svg}</div>
+                      <span class="text-[11px] font-extrabold text-slate-800 truncate w-full text-center">${av.name}</span>
                     </button>
                   `;
                 }).join("")}
@@ -531,6 +533,17 @@ window.App = {
         answeredCorrect: false,
         shuffledOptions: this.shuffleArray([...game.options])
       };
+    } else if (game.type === "race") {
+      this.raceState = {
+        stepIdx: 0,
+        finished: false,
+        shuffledChoices: this.shuffleArray([...game.checkpoints[0].choices])
+      };
+    } else if (game.type === "starCatch") {
+      this.starCatchState = {
+        caughtIds: [],
+        shuffledItems: this.shuffleArray([...game.starItems])
+      };
     }
   },
 
@@ -613,6 +626,10 @@ window.App = {
                 ? this.renderClassifyGameHTML(game)
                 : game.type === "order"
                 ? this.renderOrderGameHTML(game)
+                : game.type === "race"
+                ? this.renderRaceGameHTML(game)
+                : game.type === "starCatch"
+                ? this.renderStarCatchGameHTML(game)
                 : this.renderThinkGameHTML(game)
             }
           </div>
@@ -883,6 +900,141 @@ window.App = {
     }
   },
 
+  // --- النوع ٤: لعبة سباق عربة الصحراء السريعة (بدون اشتراط ترتيب بين حقائق مستقلة) ---
+  renderRaceGameHTML(game) {
+    const total = game.checkpoints.length;
+    const idx = Math.min(this.raceState.stepIdx, total - 1);
+    const cp = game.checkpoints[idx];
+    const pct = this.raceState.finished ? 100 : Math.round((this.raceState.stepIdx / total) * 100);
+
+    return `
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-100 via-orange-50 to-emerald-100 border-2 border-amber-300 space-y-2">
+          <div class="flex items-center justify-between text-xs font-black text-amber-950">
+            <span>🏁 محطة ${Math.min(this.raceState.stepIdx + 1, total)} من ${total}</span>
+            <span>🏎️💨 تقدم السباق: ${pct}%</span>
+            <span>🏆 الفوز</span>
+          </div>
+          <div class="w-full h-4 bg-white rounded-full border border-amber-300 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-orange-400 via-amber-400 to-emerald-500 transition-all duration-500" style="width:${pct}%"></div>
+          </div>
+        </div>
+
+        ${
+          this.raceState.finished
+            ? `<div class="p-4 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-center font-black text-emerald-900">🏆 وصلت عربتكِ إلى خط النهاية بنجاح!</div>`
+            : `
+              <div class="p-4 rounded-2xl bg-slate-50 border-2 border-teal-200 space-y-3">
+                <p class="text-sm sm:text-base font-black text-slate-800 leading-relaxed">🏎️ ${cp.q}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${this.raceState.shuffledChoices
+                    .map(
+                      (ch, cIdx) => `
+                      <button
+                        type="button"
+                        onclick="App.answerRaceCheckpoint(${cIdx})"
+                        class="p-4 rounded-2xl border-2 bg-white hover:bg-teal-50 border-slate-200 hover:border-teal-500 text-right text-xs sm:text-sm font-extrabold text-slate-800 shadow-sm transition active:scale-98"
+                      >
+                        ${ch.text}
+                      </button>
+                    `
+                    )
+                    .join("")}
+                </div>
+              </div>
+            `
+        }
+      </div>
+    `;
+  },
+
+  answerRaceCheckpoint(choiceIdx) {
+    const game = this.activeIsland.games[this.activeGameIndex];
+    const cp = game.checkpoints[this.raceState.stepIdx];
+    const chosen = this.raceState.shuffledChoices[choiceIdx];
+    if (!cp || !chosen) return;
+
+    if (chosen.correct) {
+      window.SoundFX.correct();
+      this.raceState.stepIdx += 1;
+      if (this.raceState.stepIdx >= game.checkpoints.length) {
+        this.raceState.finished = true;
+        document.getElementById("active-game-interactive-area").innerHTML = this.renderRaceGameHTML(game);
+        this.completeCurrentGame(game);
+      } else {
+        this.raceState.shuffledChoices = this.shuffleArray([
+          ...game.checkpoints[this.raceState.stepIdx].choices
+        ]);
+        document.getElementById("active-game-interactive-area").innerHTML = this.renderRaceGameHTML(game);
+        this.showTempFeedback("🏎️💨 انطلاقة سريعة! إجابة صحيحة.. استعدي للمحطة التالية!", true, true);
+      }
+    } else {
+      window.SoundFX.hint();
+      this.showTempFeedback("💡 " + cp.hint, false);
+    }
+  },
+
+  // --- النوع ٥: لعبة اصطياد النجوم العلمية الصحيحة (أختار كل ما يصح بأي ترتيب!) ---
+  renderStarCatchGameHTML(game) {
+    const caughtCount = this.starCatchState.caughtIds.length;
+    return `
+      <div class="space-y-4">
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
+          <span>🌟 النجوم المصطادة الصحيحة:</span>
+          <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-900">${caughtCount} / ${game.starsNeeded} نجوم</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${this.starCatchState.shuffledItems
+            .map((item) => {
+              const isCaught = this.starCatchState.caughtIds.includes(item.id);
+              return `
+                <button
+                  type="button"
+                  ${isCaught ? "disabled" : ""}
+                  onclick="App.tryCatchStar('${item.id}')"
+                  class="p-3.5 rounded-2xl border-2 text-right transition flex items-center gap-3 ${
+                    isCaught
+                      ? "bg-gradient-to-r from-amber-100 to-emerald-100 border-emerald-500 text-emerald-950 shadow-sm"
+                      : "bg-white hover:bg-sky-50 border-sky-200 hover:border-amber-400 text-slate-800 shadow-sm active:scale-98"
+                  }"
+                >
+                  <span class="text-2xl shrink-0">${isCaught ? "⭐" : item.icon}</span>
+                  <span class="text-xs sm:text-sm font-extrabold leading-relaxed">${item.text}</span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  },
+
+  tryCatchStar(itemId) {
+    const game = this.activeIsland.games[this.activeGameIndex];
+    const item = this.starCatchState.shuffledItems.find((x) => x.id === itemId);
+    if (!item || this.starCatchState.caughtIds.includes(itemId)) return;
+
+    if (item.correct) {
+      window.SoundFX.correct();
+      this.starCatchState.caughtIds.push(itemId);
+      document.getElementById("active-game-interactive-area").innerHTML = this.renderStarCatchGameHTML(game);
+
+      if (this.starCatchState.caughtIds.length >= game.starsNeeded) {
+        this.completeCurrentGame(game);
+      } else {
+        this.showTempFeedback(
+          `⭐ أحسنتِ الاصطياد! بقيت (${game.starsNeeded - this.starCatchState.caughtIds.length}) نجوم صحيحة!`,
+          true,
+          true
+        );
+      }
+    } else {
+      window.SoundFX.hint();
+      this.showTempFeedback("💡 " + game.hint, false);
+    }
+  },
+
   showTempFeedback(msg, isPositive, keepShort = false) {
     const box = document.getElementById("game-feedback-banner");
     if (!box) return;
@@ -996,8 +1148,8 @@ window.App = {
     this.openCertificateView(this.activeIsland.id);
   },
 
-  // ================= عرض وتحميل وطباعة شهادة الشكر الرسمية =================
-  openCertificateView(islandIdOrMaster, explicitStudent = null) {
+  // ================= عرض وتحميل ومشاركة شهادة الشكر الرسمية (متوافقة ١٠٠٪ مع الجوال والواتساب) =================
+  async openCertificateView(islandIdOrMaster, explicitStudent = null) {
     const stu = explicitStudent || window.DataStore.getCurrentStudent();
     if (!stu) return;
 
@@ -1011,41 +1163,45 @@ window.App = {
     const titleLabel = target === "MASTER" ? "التاج_الذهبي" : target.title;
 
     container.innerHTML = `
-      <div class="max-w-4xl mx-auto space-y-5 pb-16">
-        <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-amber-300 space-y-4 text-center">
+      <div class="max-w-4xl mx-auto space-y-4 pb-16">
+        <div class="bg-white rounded-3xl p-3.5 sm:p-6 shadow-xl border-4 border-amber-300 space-y-4 text-center">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button onclick="App.showView('${explicitStudent ? "teacher" : "home"}')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs sm:text-sm font-extrabold text-slate-700 transition">
+            <button onclick="App.showView('${explicitStudent ? "teacher" : "home"}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs sm:text-sm font-extrabold text-slate-700 transition">
               ← العودة ${explicitStudent ? "لتقارير المعلمة" : "للوحة الشرف والجزر"}
             </button>
-            <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black">
+            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] sm:text-xs font-black">
               ✅ أُضيف اسم البطلة في لوحة «نجمات مختبر الإبداع»!
             </span>
           </div>
 
-          <h2 class="text-xl sm:text-2xl font-black text-pink-700">
+          <h2 class="text-lg sm:text-2xl font-black text-pink-700">
             🎉 مبارك التميز يا ${this.escapeHtml(stu.displayName)}! هذه شهادة الشكر الخاصة بكِ:
           </h2>
 
           <div class="rounded-2xl overflow-hidden border-2 border-amber-300 shadow-md bg-amber-50/40">
-            <canvas id="student-certificate-canvas" class="w-full h-auto block"></canvas>
+            <canvas id="student-certificate-canvas" class="hidden"></canvas>
+            <img id="student-certificate-img" alt="شهادة شكر وتفوق" class="w-full h-auto block" />
           </div>
+          <p class="text-[11px] text-slate-500 font-bold sm:hidden">
+            📱 في الجوال: اضغطي الزر الوردي بالأسفل أو اضغطي مطولاً على صورة الشهادة لحفظها في الاستوديو!
+          </p>
 
-          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-center gap-2.5 pt-1">
             <button
-              onclick="CertificateGenerator.downloadPNG(document.getElementById('student-certificate-canvas'), '${this.escapeJs(stu.displayName)}', '${this.escapeJs(titleLabel)}')"
-              class="px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-95 text-white text-sm font-black shadow-md transition flex items-center gap-2"
+              onclick="CertificateGenerator.shareOrDownloadPNG(document.getElementById('student-certificate-canvas'), '${this.escapeJs(stu.displayName)}', '${this.escapeJs(titleLabel)}')"
+              class="w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-95 text-white text-sm font-black shadow-md transition flex items-center justify-center gap-2"
             >
-              <span>📥 تحميل الشهادة كصورة (للجوال والواتساب)</span>
+              <span>📲 حفظ / مشاركة الشهادة في الجوال والواتساب</span>
             </button>
             <button
               onclick="App.printCurrentCertificateCanvas()"
-              class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md transition flex items-center gap-2"
+              class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md transition flex items-center justify-center gap-2"
             >
               <span>🖨️ طباعة الشهادة</span>
             </button>
             <button
               onclick="App.showView('home')"
-              class="px-5 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-black transition"
+              class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-black transition"
             >
               🗺️ استكمال بقية الجزر العلمية
             </button>
@@ -1055,13 +1211,15 @@ window.App = {
     `;
 
     const canvas = document.getElementById("student-certificate-canvas");
+    const imgEl = document.getElementById("student-certificate-img");
     if (canvas) {
-      // رسم فوري + إعادة رسم بعد جاهزية الخطوط لضمان أجمل خط عربي
-      window.CertificateGenerator.renderToCanvas(canvas, stu, target);
+      const updateImg = async () => {
+        await window.CertificateGenerator.renderToCanvas(canvas, stu, target);
+        if (imgEl) imgEl.src = canvas.toDataURL("image/png");
+      };
+      await updateImg();
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => {
-          window.CertificateGenerator.renderToCanvas(canvas, stu, target);
-        });
+        document.fonts.ready.then(() => updateImg());
       }
     }
   },
