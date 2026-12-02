@@ -641,12 +641,12 @@ window.App = {
     `;
   },
 
-  // --- النوع ١: لعبة التصنيف والمطابقة التفاعلية ---
+  // --- النوع ١: لعبة التصنيف والمطابقة البصرية بالصور والكلمات البسيطة ---
   renderClassifyGameHTML(game) {
     const { selectedItemId, matched, shuffledTargets } = this.classifyState;
     return `
       <div class="space-y-4">
-        <div class="text-xs font-extrabold text-slate-600">١. اختاري العنصر من الأعلى:</div>
+        <div class="text-xs sm:text-sm font-black text-slate-700">١. اضغطي على الصورة من الأعلى:</div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           ${game.pairs
             .map((p) => {
@@ -657,24 +657,27 @@ window.App = {
                   type="button"
                   ${isDone ? "disabled" : ""}
                   onclick="App.pickClassifyItem('${p.id}')"
-                  class="p-3 rounded-2xl border-2 text-center transition transform ${
+                  class="p-2.5 rounded-2xl border-2 text-center transition transform flex flex-col items-center gap-1.5 ${
                     isDone
-                      ? "bg-emerald-50 border-emerald-400 opacity-75"
+                      ? "bg-emerald-50 border-emerald-400 opacity-65"
                       : isSelected
-                      ? "bg-pink-50 border-pink-500 scale-105 shadow-md ring-2 ring-pink-300"
-                      : "bg-white border-slate-200 hover:border-pink-300"
+                      ? "bg-pink-50 border-pink-500 scale-[1.03] shadow-lg ring-2 ring-pink-300"
+                      : "bg-white border-slate-200 hover:border-pink-300 shadow-sm"
                   }"
                 >
-                  <div class="text-3xl mb-1">${isDone ? "✅" : p.itemIcon}</div>
-                  <div class="text-xs sm:text-sm font-black text-slate-800">${p.itemLabel}</div>
+                  <div class="w-full relative">
+                    ${window.renderVisualMedia(p, "h-24 sm:h-28")}
+                    ${isDone ? `<div class="absolute inset-0 bg-emerald-500/25 rounded-xl flex items-center justify-center text-3xl">✅</div>` : ""}
+                  </div>
+                  <div class="text-xs sm:text-sm font-black text-slate-800">${p.itemIcon || ""} ${p.itemLabel}</div>
                 </button>
               `;
             })
             .join("")}
         </div>
 
-        <div class="text-xs font-extrabold text-slate-600 pt-1">٢. ثم اضغطي على الوصف العلمي المناسب له:</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="text-xs sm:text-sm font-black text-slate-700 pt-1">٢. ثم اضغطي على البطاقة المناسبة لها:</div>
+        <div class="grid grid-cols-2 gap-2.5">
           ${shuffledTargets
             .map((t) => {
               const isMatched = Boolean(matched[t.id]);
@@ -683,17 +686,18 @@ window.App = {
                   type="button"
                   ${isMatched ? "disabled" : ""}
                   onclick="App.tryMatchClassifyTarget('${t.id}')"
-                  class="p-3.5 rounded-2xl border-2 text-right transition flex items-center justify-between gap-2 ${
+                  class="p-3 sm:p-4 rounded-2xl border-2 text-center transition flex flex-col items-center justify-center gap-1.5 min-h-[84px] ${
                     isMatched
-                      ? "bg-emerald-100/80 border-emerald-500 text-emerald-950"
-                      : "bg-slate-50 hover:bg-amber-50 border-slate-200 hover:border-amber-400 text-slate-800"
+                      ? "bg-emerald-100 border-emerald-500 text-emerald-950 shadow-sm"
+                      : "bg-amber-50/60 hover:bg-amber-100 border-amber-300 hover:border-pink-500 text-slate-800 shadow-sm active:scale-98"
                   }"
                 >
-                  <span class="text-xs sm:text-sm font-bold leading-relaxed">${t.targetLabel}</span>
+                  <span class="text-2xl sm:text-3xl">${isMatched ? "✅" : t.targetIcon || "🌟"}</span>
+                  <span class="text-xs sm:text-base font-black leading-snug">${t.targetLabel}</span>
                   ${
                     isMatched
-                      ? `<span class="px-2.5 py-1 rounded-xl bg-white text-emerald-800 text-xs font-black shrink-0">${t.itemIcon} ${t.itemLabel}</span>`
-                      : `<span class="text-lg shrink-0">👈</span>`
+                      ? `<span class="px-2 py-0.5 rounded-full bg-white text-emerald-800 text-[11px] font-extrabold">${t.itemLabel}</span>`
+                      : ""
                   }
                 </button>
               `;
@@ -786,11 +790,10 @@ window.App = {
                 `;
               })
               .join("")}
-          </div>
+          <!-- البطاقات المصورة المتاحة للاختيار -->
         </div>
 
-        <!-- البطاقات المتاحة للاختيار -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           ${shuffledSteps
             .map((st) => {
               const alreadyPicked = pickedIds.includes(st.id);
@@ -799,14 +802,14 @@ window.App = {
                   type="button"
                   ${alreadyPicked ? "disabled" : ""}
                   onclick="App.pickOrderCard('${st.id}')"
-                  class="p-3.5 rounded-2xl border-2 text-right transition flex items-center gap-3 ${
+                  class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center gap-2 ${
                     alreadyPicked
-                      ? "bg-slate-100 border-slate-200 opacity-40"
-                      : "bg-white hover:bg-pink-50 border-pink-200 hover:border-pink-500 shadow-sm"
+                      ? "bg-slate-100 border-slate-200 opacity-35"
+                      : "bg-white hover:bg-pink-50 border-pink-200 hover:border-pink-500 shadow-sm active:scale-98"
                   }"
                 >
-                  <span class="text-2xl shrink-0">${st.icon}</span>
-                  <span class="text-xs sm:text-sm font-extrabold text-slate-800 leading-relaxed">${st.text}</span>
+                  ${window.renderVisualMedia(st, "h-24 sm:h-28")}
+                  <span class="text-xs sm:text-sm font-black text-slate-800 leading-snug">${st.icon || ""} ${st.text}</span>
                 </button>
               `;
             })
@@ -847,20 +850,20 @@ window.App = {
     document.getElementById("active-game-interactive-area").innerHTML = this.renderOrderGameHTML(game);
   },
 
-  // --- النوع ٣: تحدي التفكير الناقد والاستقصاء (اصطياد نجمة الذكاء ⭐) ---
+  // --- النوع ٣: تحدي التفكير بالصور والكلمات البسيطة (اصطياد نجمة الذكاء ⭐) ---
   renderThinkGameHTML(game) {
     return `
       <div class="space-y-4">
         <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-200 space-y-1.5">
           <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-200/70 text-amber-900 text-[11px] font-black">
-            ✨ اصطادي نجمة الذكاء باختيار الإجابة العلمية الصحيحة!
+            ✨ اختاري الصورة الصحيحة!
           </div>
-          <p class="text-sm sm:text-base font-black text-slate-800 leading-relaxed">
+          <p class="text-sm sm:text-lg font-black text-slate-800 leading-relaxed">
             🤔 ${game.question}
           </p>
         </div>
 
-        <div class="space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           ${this.thinkState.shuffledOptions
             .map(
               (opt) => `
@@ -868,14 +871,14 @@ window.App = {
                 type="button"
                 ${this.thinkState.answeredCorrect ? "disabled" : ""}
                 onclick="App.answerThinkOption('${opt.id}')"
-                class="w-full p-4 rounded-2xl border-2 text-right transition flex items-center gap-3 ${
+                class="p-3 rounded-2xl border-2 text-center transition flex flex-col items-center gap-2 ${
                   this.thinkState.answeredCorrect && opt.correct
-                    ? "bg-emerald-100 border-emerald-500 text-emerald-950 shadow-md"
-                    : "bg-white hover:bg-purple-50 border-slate-200 hover:border-purple-400 text-slate-800"
+                    ? "bg-emerald-100 border-emerald-500 text-emerald-950 shadow-md ring-2 ring-emerald-400"
+                    : "bg-white hover:bg-purple-50 border-slate-200 hover:border-purple-400 text-slate-800 shadow-sm active:scale-98"
                 }"
               >
-                <span class="text-2xl shrink-0">${opt.icon}</span>
-                <span class="text-xs sm:text-sm font-extrabold leading-relaxed">${opt.text}</span>
+                ${window.renderVisualMedia(opt, "h-28 sm:h-32")}
+                <span class="text-sm sm:text-base font-black leading-snug">${opt.icon || ""} ${opt.text}</span>
               </button>
             `
             )
@@ -896,11 +899,11 @@ window.App = {
       this.completeCurrentGame(game);
     } else {
       window.SoundFX.hint();
-      this.showTempFeedback("💡 تلميح للعالمة الصغيرة: " + game.hint, false);
+      this.showTempFeedback("💡 " + game.hint, false);
     }
   },
 
-  // --- النوع ٤: لعبة سباق عربة الصحراء السريعة (بدون اشتراط ترتيب بين حقائق مستقلة) ---
+  // --- النوع ٤: لعبة سباق عربة المواطن بالصور السريعة ---
   renderRaceGameHTML(game) {
     const total = game.checkpoints.length;
     const idx = Math.min(this.raceState.stepIdx, total - 1);
@@ -912,7 +915,7 @@ window.App = {
         <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-100 via-orange-50 to-emerald-100 border-2 border-amber-300 space-y-2">
           <div class="flex items-center justify-between text-xs font-black text-amber-950">
             <span>🏁 محطة ${Math.min(this.raceState.stepIdx + 1, total)} من ${total}</span>
-            <span>🏎️💨 تقدم السباق: ${pct}%</span>
+            <span>🏎️💨 السباق: ${pct}%</span>
             <span>🏆 الفوز</span>
           </div>
           <div class="w-full h-4 bg-white rounded-full border border-amber-300 overflow-hidden">
@@ -925,17 +928,18 @@ window.App = {
             ? `<div class="p-4 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-center font-black text-emerald-900">🏆 وصلت عربتكِ إلى خط النهاية بنجاح!</div>`
             : `
               <div class="p-4 rounded-2xl bg-slate-50 border-2 border-teal-200 space-y-3">
-                <p class="text-sm sm:text-base font-black text-slate-800 leading-relaxed">🏎️ ${cp.q}</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <p class="text-sm sm:text-lg font-black text-slate-800 leading-relaxed">🏎️ ${cp.q}</p>
+                <div class="grid grid-cols-2 gap-3">
                   ${this.raceState.shuffledChoices
                     .map(
                       (ch, cIdx) => `
                       <button
                         type="button"
                         onclick="App.answerRaceCheckpoint(${cIdx})"
-                        class="p-4 rounded-2xl border-2 bg-white hover:bg-teal-50 border-slate-200 hover:border-teal-500 text-right text-xs sm:text-sm font-extrabold text-slate-800 shadow-sm transition active:scale-98"
+                        class="p-2.5 sm:p-3 rounded-2xl border-2 bg-white hover:bg-teal-50 border-slate-200 hover:border-teal-500 text-center flex flex-col items-center gap-2 shadow-sm transition active:scale-98"
                       >
-                        ${ch.text}
+                        ${window.renderVisualMedia(ch, "h-24 sm:h-32")}
+                        <span class="text-xs sm:text-base font-black text-slate-800 leading-snug">${ch.text}</span>
                       </button>
                     `
                     )
@@ -966,7 +970,7 @@ window.App = {
           ...game.checkpoints[this.raceState.stepIdx].choices
         ]);
         document.getElementById("active-game-interactive-area").innerHTML = this.renderRaceGameHTML(game);
-        this.showTempFeedback("🏎️💨 انطلاقة سريعة! إجابة صحيحة.. استعدي للمحطة التالية!", true, true);
+        this.showTempFeedback("🏎️💨 رائع! انطلقي للمحطة التالية!", true, true);
       }
     } else {
       window.SoundFX.hint();
@@ -974,17 +978,17 @@ window.App = {
     }
   },
 
-  // --- النوع ٥: لعبة اصطياد النجوم العلمية الصحيحة (أختار كل ما يصح بأي ترتيب!) ---
+  // --- النوع ٥: لعبة اصطياد الصور الصحيحة (بدون اشتراط ترتيب!) ---
   renderStarCatchGameHTML(game) {
     const caughtCount = this.starCatchState.caughtIds.length;
     return `
       <div class="space-y-4">
         <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
-          <span>🌟 النجوم المصطادة الصحيحة:</span>
-          <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-900">${caughtCount} / ${game.starsNeeded} نجوم</span>
+          <span>🌟 الصور الصحيحة المصطادة:</span>
+          <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-900">${caughtCount} / ${game.starsNeeded}</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-2 gap-3">
           ${this.starCatchState.shuffledItems
             .map((item) => {
               const isCaught = this.starCatchState.caughtIds.includes(item.id);
@@ -993,14 +997,17 @@ window.App = {
                   type="button"
                   ${isCaught ? "disabled" : ""}
                   onclick="App.tryCatchStar('${item.id}')"
-                  class="p-3.5 rounded-2xl border-2 text-right transition flex items-center gap-3 ${
+                  class="p-2.5 sm:p-3 rounded-2xl border-2 text-center transition flex flex-col items-center gap-2 ${
                     isCaught
-                      ? "bg-gradient-to-r from-amber-100 to-emerald-100 border-emerald-500 text-emerald-950 shadow-sm"
+                      ? "bg-gradient-to-b from-amber-100 to-emerald-100 border-emerald-500 text-emerald-950 shadow-sm"
                       : "bg-white hover:bg-sky-50 border-sky-200 hover:border-amber-400 text-slate-800 shadow-sm active:scale-98"
                   }"
                 >
-                  <span class="text-2xl shrink-0">${isCaught ? "⭐" : item.icon}</span>
-                  <span class="text-xs sm:text-sm font-extrabold leading-relaxed">${item.text}</span>
+                  <div class="w-full relative">
+                    ${window.renderVisualMedia(item, "h-24 sm:h-32")}
+                    ${isCaught ? `<div class="absolute inset-0 bg-amber-400/25 rounded-xl flex items-center justify-center text-3xl">⭐</div>` : ""}
+                  </div>
+                  <span class="text-xs sm:text-base font-black leading-snug">${isCaught ? "⭐ " : item.icon + " "}${item.text}</span>
                 </button>
               `;
             })
