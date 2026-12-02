@@ -1,0 +1,1128 @@
+// المحرك التفاعلي الرئيسي لمنصة «نجمات مختبر الإبداع» — الصف الثاني الابتدائي (علوم ف١)
+// صُمّم خصيصاً لطالبات عمر ٩ سنوات: ألوان مبهرة، تفاعل لمس سريع، تعزيز مبهج، وشهادات شكر فورية
+
+window.App = {
+  currentView: "home", // home | island | cert | teacher
+  selectedAvatarId: "noura",
+  selectedClassInput: "ثاني ١",
+  activeIsland: null,
+  activeGameIndex: 0,
+  selectedPeerRole: "",
+  // حالة الألعاب التفاعلية
+  classifyState: { selectedItemId: null, matched: {} },
+  orderState: { pickedIds: [], pool: [] },
+  thinkState: { answeredCorrect: false },
+
+  init() {
+    window.DataStore.init();
+    window.DataStore.subscribe(() => {
+      this.refreshHeader();
+      if (this.currentView === "home") this.renderHome();
+      if (this.currentView === "teacher" && window.TeacherDashboard.unlocked) {
+        window.TeacherDashboard.render();
+      }
+    });
+
+    const stu = window.DataStore.getCurrentStudent();
+    if (stu) {
+      this.selectedAvatarId = stu.avatarId || "noura";
+      this.selectedClassInput = stu.className || "ثاني ١";
+    }
+
+    this.refreshHeader();
+    this.renderHome();
+  },
+
+  toggleSound() {
+    window.SoundFX.muted = !window.SoundFX.muted;
+    if (!window.SoundFX.muted) window.SoundFX.click();
+    this.refreshHeader();
+  },
+
+  refreshHeader() {
+    const stu = window.DataStore.getCurrentStudent();
+    const badgeBox = document.getElementById("header-student-pill");
+    const soundBtn = document.getElementById("header-sound-btn");
+    if (soundBtn) {
+      soundBtn.textContent = window.SoundFX.muted ? "🔇" : "🔊";
+      soundBtn.title = window.SoundFX.muted ? "تشغيل الصوت" : "كتم الصوت";
+    }
+    if (!badgeBox) return;
+
+    if (stu) {
+      const av = window.STUDENT_AVATARS.find((a) => a.id === stu.avatarId) || window.STUDENT_AVATARS[0];
+      badgeBox.innerHTML = `
+        <div class="flex items-center gap-2 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full border-2 border-pink-300 shadow-sm">
+          <div class="w-7 h-7 rounded-full overflow-hidden shrink-0">${av.svg}</div>
+          <span class="text-xs sm:text-sm font-extrabold text-pink-800">${this.escapeHtml(stu.displayName)}</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-800">${this.escapeHtml(stu.className)}</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800">⭐ ${stu.stars || 0}</span>
+          <button onclick="App.switchStudent()" title="تبديل الطالبة" class="text-xs text-slate-500 hover:text-rose-600 font-bold pr-1">خروج</button>
+        </div>
+      `;
+    } else {
+      badgeBox.innerHTML = `
+        <span class="text-xs font-bold text-pink-700 bg-pink-50 px-3 py-1.5 rounded-full border border-pink-200">
+          ✨ سجلي اسمكِ وابدئي المغامرة!
+        </span>
+      `;
+    }
+  },
+
+  switchStudent() {
+    window.DataStore.logoutStudent();
+    this.showView("home");
+  },
+
+  showView(viewName) {
+    this.currentView = viewName;
+    ["home", "island", "cert", "teacher"].forEach((v) => {
+      const el = document.getElementById("view-" + v);
+      if (el) el.classList.toggle("hidden", v !== viewName);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (viewName === "home") this.renderHome();
+    if (viewName === "teacher") window.TeacherDashboard.render();
+  },
+
+  selectLoginAvatar(id) {
+    window.SoundFX.click();
+    this.selectedAvatarId = id;
+    this.renderHome();
+  },
+
+  selectLoginClass(cls) {
+    window.SoundFX.click();
+    this.selectedClassInput = cls;
+    this.renderHome();
+  },
+
+  handleStudentLogin(e) {
+    if (e) e.preventDefault();
+    const inp = document.getElementById("student-name-input");
+    const err = document.getElementById("student-login-error");
+    const rawName = (inp ? inp.value : "").trim();
+    const parts = rawName.split(/\s+/).filter(Boolean);
+
+    if (parts.length < 2 || rawName.length < 4) {
+      window.SoundFX.hint();
+      if (err) {
+        err.textContent = "لطفاً يا جميلة اكتبي اسمكِ الأول والثاني (مثل: سارة أحمد) 🌸";
+        err.classList.remove("hidden");
+      }
+      return;
+    }
+
+    window.SoundFX.celebrate();
+    window.DataStore.loginOrRegisterStudent(rawName, this.selectedClassInput, this.selectedAvatarId);
+    this.launchConfetti();
+    this.refreshHeader();
+    this.renderHome();
+  },
+
+  // ================= الواجهة الرئيسية (الترحيب + خريطة الجزر الـ ٥ + لوحة الشرف نجمات مختبر الإبداع) =================
+  renderHome() {
+    const container = document.getElementById("view-home");
+    if (!container) return;
+
+    const stu = window.DataStore.getCurrentStudent();
+    const honorList = window.DataStore.getHonorBoardStudents();
+    const allStats = window.DataStore.getSummaryStats("ALL");
+    const quote =
+      window.SCHOOL_CONFIG.motivationalQuotes[
+        (stu ? stu.visitsCount || 0 : 0) % window.SCHOOL_CONFIG.motivationalQuotes.length
+      ];
+
+    container.innerHTML = `
+      <div class="max-w-6xl mx-auto space-y-7 pb-16">
+        <!-- البطاقة الترحيبية المبهرة -->
+        ${
+          !stu
+            ? this.renderWelcomeRegistrationCard()
+            : this.renderLoggedInHeroBanner(stu, quote)
+        }
+
+        <!-- خريطة الجزر العلمية الخمس (تظهر بوضوح الوحدات والفصول والدروس) -->
+        <section class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-black text-slate-800 flex items-center gap-2">
+                <span>🗺️</span><span>خريطة مغامرات العلوم الخمس</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 font-semibold">
+                اختاري أي جزيرة وأنجزي ٣ ألعاب سريعة وممتعة لتحصلي فوراً على وسام التميز وشهادة شكر باسمكِ!
+              </p>
+            </div>
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-white border-2 border-purple-200 text-purple-800 self-start sm:self-auto shadow-sm">
+              📖 مطابق لكتاب العلوم ف١ (ص ١ – ١٣٥)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            ${window.ENRICHMENT_ISLANDS.map((isl) => this.renderIslandCard(isl, stu)).join("")}
+          </div>
+        </section>
+
+        <!-- شريط التنافس الحماسي بين الفصول الثلاثة -->
+        <section class="bg-gradient-to-r from-amber-100/90 via-pink-100/90 to-purple-100/90 rounded-3xl p-5 sm:p-6 border-2 border-amber-300 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg sm:text-xl font-black text-amber-950 flex items-center gap-2">
+              <span>🏆</span><span>سباق نجوم الفصول الثلاثة</span>
+            </h3>
+            <span class="text-xs font-extrabold text-pink-800 bg-white/80 px-3 py-1 rounded-full">أي فصل يجمع نجوماً أكثر؟ 🌟</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${window.SCHOOL_CONFIG.classes
+              .map((cls, i) => {
+                const c = allStats.classBreakdown[cls] || { stars: 0, certs: 0, students: 0 };
+                const colors = [
+                  "border-pink-400 bg-white",
+                  "border-purple-400 bg-white",
+                  "border-emerald-400 bg-white"
+                ];
+                const medals = ["💖", "💜", "💚"];
+                return `
+                  <div class="rounded-2xl p-4 border-2 ${colors[i]} shadow-sm flex items-center justify-between">
+                    <div>
+                      <div class="text-lg font-black text-slate-800">${medals[i]} ${cls}</div>
+                      <div class="text-xs font-bold text-slate-500 mt-0.5">${c.students} بطلة • ${c.certs} شهادة</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-xl font-black text-amber-500">⭐ ${c.stars}</div>
+                      <div class="text-[11px] font-bold text-amber-700">نجمة إبداع</div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+
+        <!-- لوحة الشرف الحية في الصفحة الرئيسية: «نجمات مختبر الإبداع» -->
+        <section id="honor-board-section" class="bg-white rounded-3xl p-5 sm:p-7 border-4 border-pink-300 shadow-lg space-y-5 relative overflow-hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-1">
+                <span>✨ لوحة الشرف المعتمدة</span>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-black bg-gradient-to-r from-pink-600 via-purple-600 to-amber-500 bg-clip-text text-transparent">
+                🔬 نجمات مختبر الإبداع 🌟
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
+                كل طالبة تنجز تحدياتها يضيء اسمها وصورتها الرمزية هنا تلقائياً بكل فخر!
+              </p>
+            </div>
+            <div class="text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-2xl">
+              إشراف المعلمة: ${window.SCHOOL_CONFIG.teacherName}
+            </div>
+          </div>
+
+          ${
+            honorList.length === 0
+              ? `
+                <div class="text-center py-10 px-4 rounded-2xl bg-gradient-to-b from-pink-50/70 to-amber-50/70 border-2 border-dashed border-pink-200 space-y-2">
+                  <div class="text-5xl animate-bounce">🌟</div>
+                  <div class="text-lg font-black text-pink-900">كوني أول نجمة يضيء اسمها في لوحة «نجمات مختبر الإبداع»!</div>
+                  <p class="text-xs sm:text-sm text-slate-600 font-medium">سجلي اسمكِ فوق وابدئي بأي جزيرة علمية ليظهر اسمكِ ووسامكِ هنا فوراً.</p>
+                </div>
+              `
+              : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  ${honorList.map((hStu, idx) => this.renderHonorStudentCard(hStu, idx)).join("")}
+                </div>
+              `
+          }
+        </section>
+      </div>
+    `;
+  },
+
+  renderWelcomeRegistrationCard() {
+    return `
+      <section class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-xl border-4 border-pink-300 relative overflow-hidden">
+        <div class="absolute -top-10 -left-10 w-36 h-36 rounded-full bg-pink-200/40 pointer-events-none"></div>
+        <div class="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-amber-200/40 pointer-events-none"></div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- الترحيب التشويقي -->
+          <div class="lg:col-span-5 space-y-3 text-center lg:text-right">
+            <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 text-white text-xs font-extrabold shadow-sm">
+              <span>🏫 ${window.SCHOOL_CONFIG.schoolName}</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-black text-slate-800 leading-tight">
+              أهلاً بكِ في <span class="text-pink-600">نجمات مختبر الإبداع</span> ✨
+            </h1>
+            <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border border-pink-200 text-xs sm:text-sm font-bold text-pink-900 leading-relaxed">
+              💖 صغيرتي العبقرية.. أنتِ اليوم عالمة المستقبل! اختاري شخصيتكِ اللطيفة واكتبي اسمكِ لننطلق في مغامرة العلوم المشوقة ونحتفل بشهادتكِ!
+            </div>
+            <div class="text-xs text-slate-600 font-bold space-y-0.5">
+              <div>👩‍🏫 معلمة المادة: <span class="text-pink-700">${window.SCHOOL_CONFIG.teacherName}</span></div>
+              <div>🏛️ مديرة المدرسة: <span class="text-emerald-700">${window.SCHOOL_CONFIG.principalName}</span></div>
+            </div>
+          </div>
+
+          <!-- نموذج دخول الطالبة السهل لعمر ٩ سنوات -->
+          <form onsubmit="App.handleStudentLogin(event)" class="lg:col-span-7 bg-gradient-to-br from-pink-50/90 via-purple-50/70 to-sky-50/90 rounded-3xl p-4 sm:p-6 border-2 border-pink-200 space-y-4">
+            <!-- 1. اختيار الشخصية الكرتونية -->
+            <div>
+              <label class="block text-xs sm:text-sm font-black text-slate-800 mb-2">
+                ١. اختاري شخصيتكِ الكرتونية في المختبر 🎨:
+              </label>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                ${window.STUDENT_AVATARS.map((av) => {
+                  const selected = this.selectedAvatarId === av.id;
+                  return `
+                    <button
+                      type="button"
+                      onclick="App.selectLoginAvatar('${av.id}')"
+                      class="p-2 rounded-2xl border-2 transition transform ${
+                        selected
+                          ? "border-pink-500 bg-white scale-105 shadow-md ring-2 ring-pink-300"
+                          : "border-white/80 bg-white/60 hover:bg-white"
+                      } flex flex-col items-center gap-1"
+                    >
+                      <div class="w-12 h-12 rounded-full overflow-hidden">${av.svg}</div>
+                      <span class="text-[10px] font-extrabold text-slate-700 truncate w-full text-center">${av.name}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <!-- 2. كتابة الاسم الأول والثاني -->
+            <div>
+              <label for="student-name-input" class="block text-xs sm:text-sm font-black text-slate-800 mb-1.5">
+                ٢. اكتبي اسمكِ الأول والثاني يا بطلة ✍️:
+              </label>
+              <input
+                id="student-name-input"
+                type="text"
+                autocomplete="off"
+                placeholder="مثال: سارة أحمد"
+                class="w-full px-4 py-3 rounded-2xl border-2 border-pink-300 bg-white text-base sm:text-lg font-extrabold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-pink-600 focus:ring-4 focus:ring-pink-200"
+              />
+              <div id="student-login-error" class="hidden text-xs font-extrabold text-rose-600 mt-1.5"></div>
+            </div>
+
+            <!-- 3. اختيار الفصل بضغطة زر كبيرة -->
+            <div>
+              <label class="block text-xs sm:text-sm font-black text-slate-800 mb-1.5">
+                ٣. اختاري فصلكِ 🌟:
+              </label>
+              <div class="grid grid-cols-3 gap-2.5">
+                ${window.SCHOOL_CONFIG.classes
+                  .map((cls) => {
+                    const active = this.selectedClassInput === cls;
+                    return `
+                      <button
+                        type="button"
+                        onclick="App.selectLoginClass('${cls}')"
+                        class="py-3 rounded-2xl text-sm sm:text-base font-black border-2 transition ${
+                          active
+                            ? "bg-gradient-to-r from-pink-500 to-purple-600 text-white border-pink-600 shadow-md scale-[1.02]"
+                            : "bg-white text-slate-700 border-slate-200 hover:border-pink-300"
+                        }"
+                      >
+                        ${cls}
+                      </button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:from-emerald-600 hover:to-sky-600 text-white text-base sm:text-lg font-black shadow-lg transform active:scale-98 transition flex items-center justify-center gap-2"
+            >
+              <span>🚀 انطلقي إلى الجزر العلمية!</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    `;
+  },
+
+  renderLoggedInHeroBanner(stu, quote) {
+    const av = window.STUDENT_AVATARS.find((a) => a.id === stu.avatarId) || window.STUDENT_AVATARS[0];
+    const certsCount = Object.keys(stu.completedIslands || {}).length;
+    const gamesCount = Object.keys(stu.completedGames || {}).length;
+
+    return `
+      <section class="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-[2rem] p-5 sm:p-7 text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-5">
+          <div class="flex items-center gap-4">
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white p-1.5 shadow-lg shrink-0">
+              ${av.svg}
+            </div>
+            <div class="space-y-1">
+              <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">
+                <span>${this.escapeHtml(stu.className)}</span> • <span>${av.name}</span>
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-black">
+                أهلاً بالعالمة المبدعة ${this.escapeHtml(stu.displayName)}! 🌟
+              </h1>
+              <p class="text-xs sm:text-sm text-pink-50 font-bold max-w-xl">${quote}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 self-stretch md:self-center justify-center">
+            <div class="bg-white/20 backdrop-blur rounded-2xl px-4 py-2.5 text-center">
+              <div class="text-xl font-black">⭐ ${stu.stars || 0}</div>
+              <div class="text-[11px] font-bold">نجمة</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur rounded-2xl px-4 py-2.5 text-center">
+              <div class="text-xl font-black">🎮 ${gamesCount}/15</div>
+              <div class="text-[11px] font-bold">لعبة منجزة</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur rounded-2xl px-4 py-2.5 text-center">
+              <div class="text-xl font-black">🎓 ${certsCount}/5</div>
+              <div class="text-[11px] font-bold">شهادات شكر</div>
+            </div>
+            ${
+              certsCount >= 5
+                ? `<button onclick="App.openCertificateView('MASTER')" class="px-4 py-3 rounded-2xl bg-amber-300 hover:bg-amber-200 text-amber-950 font-black text-xs sm:text-sm shadow-md transition animate-pulse">👑 شهادة التاج الذهبي الكبرى!</button>`
+                : ""
+            }
+          </div>
+        </div>
+      </section>
+    `;
+  },
+
+  renderIslandCard(isl, stu) {
+    const isDone = Boolean(stu && stu.completedIslands && stu.completedIslands[isl.id]);
+    const doneGamesInIsland = stu
+      ? isl.games.filter((g) => stu.completedGames && stu.completedGames[g.id]).length
+      : 0;
+
+    return `
+      <div class="bg-white rounded-3xl border-2 transition transform hover:-translate-y-1 hover:shadow-xl overflow-hidden flex flex-col justify-between" style="border-color:${isl.theme.borderColor}">
+        <div>
+          <!-- شريط علوي ملون مبهر مع رقم الجزيرة والوحدة -->
+          <div class="bg-gradient-to-r ${isl.theme.gradient} p-4 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-3xl bg-white/25 w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm">${isl.emoji}</span>
+              <div>
+                <div class="text-[11px] font-extrabold opacity-95">${isl.unitTitle}</div>
+                <h3 class="text-lg font-black leading-snug">${isl.title}</h3>
+              </div>
+            </div>
+            ${
+              isDone
+                ? `<span class="px-2.5 py-1 rounded-full bg-white text-emerald-700 text-xs font-black shadow">مكتملة ✅</span>`
+                : `<span class="px-2.5 py-1 rounded-full bg-white/25 text-white text-xs font-extrabold">${doneGamesInIsland}/3 ألعاب</span>`
+            }
+          </div>
+
+          <!-- تفاصيل الفصل والدروس والمستوى الإثرائي (واضحة للطالبة وللمشرفة التربوية) -->
+          <div class="p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold" style="background:${isl.theme.pillBg}; color:${isl.theme.accentColor}">
+                📘 ${isl.chapterTitle}
+              </span>
+              <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">
+                ${isl.pageRange}
+              </span>
+            </div>
+
+            <p class="text-sm font-extrabold text-slate-800">${isl.shortHook}</p>
+
+            <div class="text-[11px] text-slate-600 bg-slate-50 rounded-xl p-2.5 border border-slate-100 space-y-1">
+              <div><strong class="text-slate-700">الدروس:</strong> ${isl.lessonsTitle}</div>
+              <div><strong class="text-purple-700">الإثراء:</strong> ${isl.enrichmentLevel}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-4 pb-4 pt-1 flex items-center gap-2">
+          <button
+            onclick="App.startIsland('${isl.id}')"
+            class="flex-1 py-3 rounded-2xl font-black text-sm text-white bg-gradient-to-r ${isl.theme.gradient} shadow-md hover:opacity-95 transition"
+          >
+            ${isDone ? "🔄 العبي مرة أخرى" : stu ? "🎮 ابدئي المغامرة الآن!" : "✨ سجلي اسمكِ ثم ابدئي"}
+          </button>
+          ${
+            isDone
+              ? `<button onclick="App.openCertificateView('${isl.id}')" class="px-3.5 py-3 rounded-2xl font-black text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition">🎓 شهادتي</button>`
+              : ""
+          }
+        </div>
+      </div>
+    `;
+  },
+
+  renderHonorStudentCard(hStu, idx) {
+    const av = window.STUDENT_AVATARS.find((a) => a.id === hStu.avatarId) || window.STUDENT_AVATARS[0];
+    const certsCount = Object.keys(hStu.completedIslands || {}).length;
+    const gamesCount = Object.keys(hStu.completedGames || {}).length;
+    const badges = window.ENRICHMENT_ISLANDS.filter((isl) => hStu.completedIslands?.[isl.id]).map(
+      (isl) => isl.badgeEmoji
+    );
+    const rankIcon = idx === 0 ? "👑" : idx === 1 ? "🥇" : idx === 2 ? "🥈" : "🌟";
+
+    return `
+      <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50/70 via-white to-amber-50/70 border-2 border-pink-200 shadow-sm flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="relative shrink-0">
+            <div class="w-14 h-14 rounded-full overflow-hidden border-2 border-pink-400 bg-white shadow-sm">${av.svg}</div>
+            <span class="absolute -top-1.5 -right-1.5 text-lg">${rankIcon}</span>
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm sm:text-base font-black text-slate-800 truncate">${this.escapeHtml(hStu.displayName)}</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-purple-100 text-purple-800">${this.escapeHtml(hStu.className)}</span>
+              <span class="text-xs font-extrabold text-amber-600">⭐ ${hStu.stars || 0}</span>
+            </div>
+            <div class="text-[11px] font-bold text-emerald-700 mt-1">
+              ${
+                certsCount > 0
+                  ? `🎓 ${certsCount} شهادة • الأوسمة: ${badges.join(" ")}`
+                  : `🎮 أنجزت ${gamesCount} تحديات إثرائية`
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  // ================= تشغيل الجزيرة والألعاب الإثرائية الثلاث القصيرة =================
+  startIsland(islandId) {
+    const stu = window.DataStore.getCurrentStudent();
+    if (!stu) {
+      window.SoundFX.hint();
+      const inp = document.getElementById("student-name-input");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (inp) setTimeout(() => inp.focus(), 300);
+      return;
+    }
+
+    const isl = window.ENRICHMENT_ISLANDS.find((x) => x.id === islandId);
+    if (!isl) return;
+
+    window.SoundFX.click();
+    this.activeIsland = isl;
+    this.activeGameIndex = 0;
+    this.selectedPeerRole = isl.peerRoles[0];
+    this.prepareCurrentGameState();
+    this.showView("island");
+    this.renderActiveIslandGame();
+  },
+
+  prepareCurrentGameState() {
+    if (!this.activeIsland) return;
+    const game = this.activeIsland.games[this.activeGameIndex];
+    if (!game) return;
+
+    if (game.type === "classify") {
+      this.classifyState = {
+        selectedItemId: game.pairs[0].id,
+        matched: {},
+        shuffledTargets: this.shuffleArray([...game.pairs])
+      };
+    } else if (game.type === "order") {
+      this.orderState = {
+        pickedIds: [],
+        shuffledSteps: this.shuffleArray([...game.steps])
+      };
+    } else if (game.type === "think") {
+      this.thinkState = {
+        answeredCorrect: false,
+        shuffledOptions: this.shuffleArray([...game.options])
+      };
+    }
+  },
+
+  renderActiveIslandGame() {
+    const container = document.getElementById("view-island");
+    if (!container || !this.activeIsland) return;
+
+    const isl = this.activeIsland;
+    // إذا أتمت الألعاب الـ ٣ نعرض شاشة اختيار "نجمة الفصل / مساعدة المعلمة" السريعة لإصدار الشهادة فوراً
+    if (this.activeGameIndex >= isl.games.length) {
+      this.renderIslandFinishStep(container, isl);
+      return;
+    }
+
+    const game = isl.games[this.activeGameIndex];
+    const stepNum = this.activeGameIndex + 1;
+
+    container.innerHTML = `
+      <div class="max-w-4xl mx-auto space-y-4 pb-16">
+        <!-- شريط العنوان الإشرافي والتقدم في الجزيرة -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border-2" style="border-color:${isl.theme.borderColor}">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <button onclick="App.showView('home')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 transition">
+              ← الخروج للخريطة
+            </button>
+            <div class="text-center">
+              <div class="text-[11px] font-extrabold text-purple-700">${isl.unitTitle} • ${isl.chapterTitle}</div>
+              <div class="text-sm sm:text-base font-black text-slate-800">${isl.emoji} ${isl.title}</div>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-black text-white bg-gradient-to-r ${isl.theme.gradient}">
+              اللعبة ${stepNum} من ٣
+            </span>
+          </div>
+
+          <!-- شريط التقدم الملون -->
+          <div class="grid grid-cols-3 gap-2 pt-3">
+            ${isl.games
+              .map((_, i) => {
+                const stateClass =
+                  i < this.activeGameIndex
+                    ? "bg-emerald-500"
+                    : i === this.activeGameIndex
+                    ? "bg-pink-500 animate-pulse"
+                    : "bg-slate-200";
+                return `<div class="h-2.5 rounded-full ${stateClass}"></div>`;
+              })
+              .join("")}
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 text-[11px] font-bold text-slate-600">
+            <span>📖 المرجع بالكتاب: <strong class="text-slate-800">${game.lessonRef}</strong></span>
+            <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">🎯 المهارة: ${game.skillTag}</span>
+          </div>
+        </div>
+
+        <!-- بطاقة اللعبة التفاعلية -->
+        <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-lg border-2 border-pink-200 space-y-5">
+          <div class="space-y-1">
+            <h2 class="text-xl sm:text-2xl font-black text-slate-800">${game.title}</h2>
+            ${game.instruction ? `<p class="text-xs sm:text-sm font-bold text-pink-700">${game.instruction}</p>` : ""}
+          </div>
+
+          <!-- الصورة العلمية المعتمدة من الكتاب المدرسي -->
+          ${
+            game.image
+              ? `
+                <figure class="rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-50">
+                  <img src="${game.image}" alt="${this.escapeHtml(game.imageCaption)}" class="w-full max-h-64 object-contain mx-auto bg-white" />
+                  <figcaption class="text-center text-[11px] font-bold text-slate-600 py-1.5 px-3 bg-slate-100 border-t border-slate-200">
+                    📌 ${game.imageCaption}
+                  </figcaption>
+                </figure>
+              `
+              : ""
+          }
+
+          <!-- جسم اللعبة حسب نوعها -->
+          <div id="active-game-interactive-area">
+            ${
+              game.type === "classify"
+                ? this.renderClassifyGameHTML(game)
+                : game.type === "order"
+                ? this.renderOrderGameHTML(game)
+                : this.renderThinkGameHTML(game)
+            }
+          </div>
+
+          <!-- صندوق التعزيز الفوري والانتقال للتحدي التالي -->
+          <div id="game-feedback-banner" class="hidden rounded-2xl p-4 text-center space-y-3"></div>
+        </div>
+      </div>
+    `;
+  },
+
+  // --- النوع ١: لعبة التصنيف والمطابقة التفاعلية ---
+  renderClassifyGameHTML(game) {
+    const { selectedItemId, matched, shuffledTargets } = this.classifyState;
+    return `
+      <div class="space-y-4">
+        <div class="text-xs font-extrabold text-slate-600">١. اختاري العنصر من الأعلى:</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          ${game.pairs
+            .map((p) => {
+              const isDone = Boolean(matched[p.id]);
+              const isSelected = selectedItemId === p.id && !isDone;
+              return `
+                <button
+                  type="button"
+                  ${isDone ? "disabled" : ""}
+                  onclick="App.pickClassifyItem('${p.id}')"
+                  class="p-3 rounded-2xl border-2 text-center transition transform ${
+                    isDone
+                      ? "bg-emerald-50 border-emerald-400 opacity-75"
+                      : isSelected
+                      ? "bg-pink-50 border-pink-500 scale-105 shadow-md ring-2 ring-pink-300"
+                      : "bg-white border-slate-200 hover:border-pink-300"
+                  }"
+                >
+                  <div class="text-3xl mb-1">${isDone ? "✅" : p.itemIcon}</div>
+                  <div class="text-xs sm:text-sm font-black text-slate-800">${p.itemLabel}</div>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+
+        <div class="text-xs font-extrabold text-slate-600 pt-1">٢. ثم اضغطي على الوصف العلمي المناسب له:</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${shuffledTargets
+            .map((t) => {
+              const isMatched = Boolean(matched[t.id]);
+              return `
+                <button
+                  type="button"
+                  ${isMatched ? "disabled" : ""}
+                  onclick="App.tryMatchClassifyTarget('${t.id}')"
+                  class="p-3.5 rounded-2xl border-2 text-right transition flex items-center justify-between gap-2 ${
+                    isMatched
+                      ? "bg-emerald-100/80 border-emerald-500 text-emerald-950"
+                      : "bg-slate-50 hover:bg-amber-50 border-slate-200 hover:border-amber-400 text-slate-800"
+                  }"
+                >
+                  <span class="text-xs sm:text-sm font-bold leading-relaxed">${t.targetLabel}</span>
+                  ${
+                    isMatched
+                      ? `<span class="px-2.5 py-1 rounded-xl bg-white text-emerald-800 text-xs font-black shrink-0">${t.itemIcon} ${t.itemLabel}</span>`
+                      : `<span class="text-lg shrink-0">👈</span>`
+                  }
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  },
+
+  pickClassifyItem(itemId) {
+    window.SoundFX.click();
+    this.classifyState.selectedItemId = itemId;
+    const game = this.activeIsland.games[this.activeGameIndex];
+    document.getElementById("active-game-interactive-area").innerHTML = this.renderClassifyGameHTML(game);
+  },
+
+  tryMatchClassifyTarget(targetId) {
+    const game = this.activeIsland.games[this.activeGameIndex];
+    const sel = this.classifyState.selectedItemId;
+    if (!sel) {
+      this.showTempFeedback("اضغطي أولاً على إحدى البطاقات في الأعلى يا بطلة! 👆", false);
+      return;
+    }
+
+    if (sel === targetId) {
+      window.SoundFX.correct();
+      this.classifyState.matched[targetId] = true;
+      const nextRemaining = game.pairs.find((p) => !this.classifyState.matched[p.id]);
+      this.classifyState.selectedItemId = nextRemaining ? nextRemaining.id : null;
+      document.getElementById("active-game-interactive-area").innerHTML = this.renderClassifyGameHTML(game);
+
+      if (Object.keys(this.classifyState.matched).length === game.pairs.length) {
+        this.completeCurrentGame(game);
+      } else {
+        this.showTempFeedback("أحسنتِ! إجابة صحيحة 🌟 أكملي البطاقات المتبقية!", true, true);
+      }
+    } else {
+      window.SoundFX.hint();
+      this.showTempFeedback("💡 قريبة جداً يا عالمتنا! اقرئي الوصف العلمي بتمعّن وجربي بطاقة أخرى.", false);
+    }
+  },
+
+  // --- النوع ٢: لعبة الترتيب المتسلسل باللمس (مع سباق عربة المختبر السريعة 🏎️💨) ---
+  renderOrderGameHTML(game) {
+    const { pickedIds, shuffledSteps } = this.orderState;
+    const progressPct = Math.round((pickedIds.length / game.steps.length) * 100);
+    return `
+      <div class="space-y-4">
+        <!-- مضمار سباق عربة المختبر السريعة -->
+        <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-emerald-50 border-2 border-amber-200">
+          <div class="flex items-center justify-between text-xs font-black text-slate-700 mb-1.5">
+            <span>🏁 خط البداية</span>
+            <span class="text-pink-700">سباق الشحن العلمي (${progressPct}%) 🏎️💨</span>
+            <span>🏆 خط النهاية</span>
+          </div>
+          <div class="relative h-5 bg-white rounded-full border border-amber-300 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-pink-400 via-amber-400 to-emerald-400 transition-all duration-500" style="width:${progressPct}%"></div>
+          </div>
+        </div>
+
+        <!-- الخانات المرتبة -->
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-emerald-900">الترتيب الذي اخترتِه (${pickedIds.length} من ${game.steps.length}):</span>
+            ${
+              pickedIds.length > 0 && pickedIds.length < game.steps.length
+                ? `<button type="button" onclick="App.resetOrderStep()" class="text-xs font-extrabold text-rose-600 hover:underline">🔄 إعادة الترتيب</button>`
+                : ""
+            }
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${game.steps
+              .map((_, i) => {
+                const pid = pickedIds[i];
+                const stepObj = pid ? game.steps.find((s) => s.id === pid) : null;
+                return `
+                  <div class="p-3 rounded-xl border-2 ${
+                    stepObj
+                      ? "bg-white border-emerald-400 text-slate-800 shadow-sm"
+                      : "bg-white/50 border-dashed border-emerald-300 text-slate-400"
+                  } flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center shrink-0">${i + 1}</span>
+                    ${
+                      stepObj
+                        ? `<span class="text-xl">${stepObj.icon}</span><span class="text-xs font-extrabold">${stepObj.text}</span>`
+                        : `<span class="text-xs font-bold">اضغطي على الخطوة رقم (${i + 1}) بالأسفل</span>`
+                    }
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+
+        <!-- البطاقات المتاحة للاختيار -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${shuffledSteps
+            .map((st) => {
+              const alreadyPicked = pickedIds.includes(st.id);
+              return `
+                <button
+                  type="button"
+                  ${alreadyPicked ? "disabled" : ""}
+                  onclick="App.pickOrderCard('${st.id}')"
+                  class="p-3.5 rounded-2xl border-2 text-right transition flex items-center gap-3 ${
+                    alreadyPicked
+                      ? "bg-slate-100 border-slate-200 opacity-40"
+                      : "bg-white hover:bg-pink-50 border-pink-200 hover:border-pink-500 shadow-sm"
+                  }"
+                >
+                  <span class="text-2xl shrink-0">${st.icon}</span>
+                  <span class="text-xs sm:text-sm font-extrabold text-slate-800 leading-relaxed">${st.text}</span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  },
+
+  pickOrderCard(stepId) {
+    const game = this.activeIsland.games[this.activeGameIndex];
+    const expectedStep = game.steps[this.orderState.pickedIds.length];
+    if (!expectedStep) return;
+
+    if (stepId === expectedStep.id) {
+      window.SoundFX.correct();
+      this.orderState.pickedIds.push(stepId);
+      document.getElementById("active-game-interactive-area").innerHTML = this.renderOrderGameHTML(game);
+
+      if (this.orderState.pickedIds.length === game.steps.length) {
+        this.completeCurrentGame(game);
+      } else {
+        this.showTempFeedback(`رائعة! الخطوة (${this.orderState.pickedIds.length}) في مكانها الصحيح 🌟 ما الخطوة التالية؟`, true, true);
+      }
+    } else {
+      window.SoundFX.hint();
+      this.showTempFeedback(
+        `💡 فكّري قليلاً يا عالمتنا: هل هذه هي الخطوة رقم (${this.orderState.pickedIds.length + 1})؟ انظري للصورة التوضيحية وجربي بطاقة أخرى!`,
+        false
+      );
+    }
+  },
+
+  resetOrderStep() {
+    window.SoundFX.click();
+    this.orderState.pickedIds = [];
+    const game = this.activeIsland.games[this.activeGameIndex];
+    document.getElementById("active-game-interactive-area").innerHTML = this.renderOrderGameHTML(game);
+  },
+
+  // --- النوع ٣: تحدي التفكير الناقد والاستقصاء (اصطياد نجمة الذكاء ⭐) ---
+  renderThinkGameHTML(game) {
+    return `
+      <div class="space-y-4">
+        <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-200 space-y-1.5">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-200/70 text-amber-900 text-[11px] font-black">
+            ✨ اصطادي نجمة الذكاء باختيار الإجابة العلمية الصحيحة!
+          </div>
+          <p class="text-sm sm:text-base font-black text-slate-800 leading-relaxed">
+            🤔 ${game.question}
+          </p>
+        </div>
+
+        <div class="space-y-2.5">
+          ${this.thinkState.shuffledOptions
+            .map(
+              (opt) => `
+              <button
+                type="button"
+                ${this.thinkState.answeredCorrect ? "disabled" : ""}
+                onclick="App.answerThinkOption('${opt.id}')"
+                class="w-full p-4 rounded-2xl border-2 text-right transition flex items-center gap-3 ${
+                  this.thinkState.answeredCorrect && opt.correct
+                    ? "bg-emerald-100 border-emerald-500 text-emerald-950 shadow-md"
+                    : "bg-white hover:bg-purple-50 border-slate-200 hover:border-purple-400 text-slate-800"
+                }"
+              >
+                <span class="text-2xl shrink-0">${opt.icon}</span>
+                <span class="text-xs sm:text-sm font-extrabold leading-relaxed">${opt.text}</span>
+              </button>
+            `
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+  },
+
+  answerThinkOption(optId) {
+    const game = this.activeIsland.games[this.activeGameIndex];
+    const chosen = this.thinkState.shuffledOptions.find((o) => o.id === optId);
+    if (!chosen) return;
+
+    if (chosen.correct) {
+      this.thinkState.answeredCorrect = true;
+      document.getElementById("active-game-interactive-area").innerHTML = this.renderThinkGameHTML(game);
+      this.completeCurrentGame(game);
+    } else {
+      window.SoundFX.hint();
+      this.showTempFeedback("💡 تلميح للعالمة الصغيرة: " + game.hint, false);
+    }
+  },
+
+  showTempFeedback(msg, isPositive, keepShort = false) {
+    const box = document.getElementById("game-feedback-banner");
+    if (!box) return;
+    box.classList.remove("hidden");
+    box.className = `rounded-2xl p-4 text-center font-extrabold text-xs sm:text-sm ${
+      isPositive
+        ? "bg-emerald-100 text-emerald-900 border-2 border-emerald-300"
+        : "bg-amber-50 text-amber-900 border-2 border-amber-300"
+    }`;
+    box.innerHTML = `<div>${msg}</div>`;
+    if (keepShort) {
+      // يختفي التلميح الجزئي تلقائياً عند الانتقال
+    }
+  },
+
+  completeCurrentGame(game) {
+    window.SoundFX.celebrate();
+    this.launchConfetti();
+    window.DataStore.recordGameCompleted(this.activeIsland.id, game.id);
+
+    const box = document.getElementById("game-feedback-banner");
+    if (!box) return;
+    const isLastGame = this.activeGameIndex === this.activeIsland.games.length - 1;
+
+    box.classList.remove("hidden");
+    box.className =
+      "rounded-3xl p-5 text-center bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg space-y-3";
+    box.innerHTML = `
+      <div class="text-3xl">🎉🌟 +١٠ نجوم إبداع!</div>
+      <div class="text-sm sm:text-base font-black leading-relaxed">${game.successMsg}</div>
+      <button
+        type="button"
+        onclick="App.goToNextGameInIsland()"
+        class="px-6 py-3 rounded-2xl bg-white text-emerald-800 hover:bg-amber-100 text-sm sm:text-base font-black shadow-md transition"
+      >
+        ${isLastGame ? "🎓 استلمي وسامكِ وشهادة الشكر!" : "🚀 انطلقي للعبة التالية!"}
+      </button>
+    `;
+  },
+
+  goToNextGameInIsland() {
+    window.SoundFX.click();
+    this.activeGameIndex += 1;
+    if (this.activeGameIndex < this.activeIsland.games.length) {
+      this.prepareCurrentGameState();
+    }
+    this.renderActiveIslandGame();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  },
+
+  // شاشة ختام الجزيرة السريعة (اختيار مهمة نجمة الفصل المساندة للمعلمة + إصدار الشهادة فوراً)
+  renderIslandFinishStep(container, isl) {
+    const stu = window.DataStore.getCurrentStudent();
+    container.innerHTML = `
+      <div class="max-w-2xl mx-auto pb-16">
+        <div class="bg-white rounded-[2rem] p-6 sm:p-8 shadow-xl border-4 border-amber-300 text-center space-y-5">
+          <div class="text-6xl animate-bounce">${isl.badgeEmoji}</div>
+          <div class="inline-block px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black">
+            أتممتِ جميع تحديات ${isl.title} بنجاح!
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-800">
+            مبارك يا ${this.escapeHtml(stu.displayName)}! حصلتِ على وسام «${isl.badgeTitle}» 🌟
+          </h2>
+
+          <!-- اختيار دور "مساعدة المعلمة / تدريس الأقران" لتوثيق استمارة الوزارة -->
+          <div class="text-right bg-pink-50/80 rounded-2xl p-4 border-2 border-pink-200 space-y-2.5">
+            <div class="text-xs sm:text-sm font-black text-pink-900">
+              🌸 خطوة أخيرة ممتعة: اختاري دوركِ المميز مع معلمتكِ ${window.SCHOOL_CONFIG.teacherName} في الحصة القادمة:
+            </div>
+            <div class="space-y-2">
+              ${isl.peerRoles
+                .map((role, idx) => {
+                  const checked = this.selectedPeerRole === role || (!this.selectedPeerRole && idx === 0);
+                  return `
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border-2 ${
+                      checked ? "border-pink-500" : "border-slate-200"
+                    } cursor-pointer">
+                      <input
+                        type="radio"
+                        name="peerRoleChoice"
+                        value="${this.escapeHtml(role)}"
+                        ${checked ? "checked" : ""}
+                        onchange="App.selectedPeerRole = this.value"
+                        class="accent-pink-600 w-4 h-4"
+                      />
+                      <span class="text-xs sm:text-sm font-bold text-slate-800">${role}</span>
+                    </label>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="App.finalizeIslandAndShowCert()"
+            class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-pink-500 to-purple-600 text-white text-base sm:text-lg font-black shadow-lg hover:opacity-95 transition"
+          >
+            🎓 أصدري شهادة الشكر وأضيئي اسمي في لوحة الشرف!
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  finalizeIslandAndShowCert() {
+    if (!this.activeIsland) return;
+    window.SoundFX.celebrate();
+    this.launchConfetti();
+    window.DataStore.recordIslandCompleted(this.activeIsland, this.selectedPeerRole);
+    this.openCertificateView(this.activeIsland.id);
+  },
+
+  // ================= عرض وتحميل وطباعة شهادة الشكر الرسمية =================
+  openCertificateView(islandIdOrMaster, explicitStudent = null) {
+    const stu = explicitStudent || window.DataStore.getCurrentStudent();
+    if (!stu) return;
+
+    const target =
+      islandIdOrMaster === "MASTER"
+        ? "MASTER"
+        : window.ENRICHMENT_ISLANDS.find((x) => x.id === islandIdOrMaster) || window.ENRICHMENT_ISLANDS[0];
+
+    this.showView("cert");
+    const container = document.getElementById("view-cert");
+    const titleLabel = target === "MASTER" ? "التاج_الذهبي" : target.title;
+
+    container.innerHTML = `
+      <div class="max-w-4xl mx-auto space-y-5 pb-16">
+        <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-amber-300 space-y-4 text-center">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button onclick="App.showView('${explicitStudent ? "teacher" : "home"}')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs sm:text-sm font-extrabold text-slate-700 transition">
+              ← العودة ${explicitStudent ? "لتقارير المعلمة" : "للوحة الشرف والجزر"}
+            </button>
+            <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black">
+              ✅ أُضيف اسم البطلة في لوحة «نجمات مختبر الإبداع»!
+            </span>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-black text-pink-700">
+            🎉 مبارك التميز يا ${this.escapeHtml(stu.displayName)}! هذه شهادة الشكر الخاصة بكِ:
+          </h2>
+
+          <div class="rounded-2xl overflow-hidden border-2 border-amber-300 shadow-md bg-amber-50/40">
+            <canvas id="student-certificate-canvas" class="w-full h-auto block"></canvas>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              onclick="CertificateGenerator.downloadPNG(document.getElementById('student-certificate-canvas'), '${this.escapeJs(stu.displayName)}', '${this.escapeJs(titleLabel)}')"
+              class="px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-95 text-white text-sm font-black shadow-md transition flex items-center gap-2"
+            >
+              <span>📥 تحميل الشهادة كصورة (للجوال والواتساب)</span>
+            </button>
+            <button
+              onclick="App.printCurrentCertificateCanvas()"
+              class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md transition flex items-center gap-2"
+            >
+              <span>🖨️ طباعة الشهادة</span>
+            </button>
+            <button
+              onclick="App.showView('home')"
+              class="px-5 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-black transition"
+            >
+              🗺️ استكمال بقية الجزر العلمية
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const canvas = document.getElementById("student-certificate-canvas");
+    if (canvas) {
+      // رسم فوري + إعادة رسم بعد جاهزية الخطوط لضمان أجمل خط عربي
+      window.CertificateGenerator.renderToCanvas(canvas, stu, target);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          window.CertificateGenerator.renderToCanvas(canvas, stu, target);
+        });
+      }
+    }
+  },
+
+  previewStudentCertByKey(stuKey, islandIdOrMaster) {
+    const stu = window.DataStore.records[stuKey];
+    if (!stu) return;
+    this.openCertificateView(islandIdOrMaster, stu);
+  },
+
+  printCurrentCertificateCanvas() {
+    const canvas = document.getElementById("student-certificate-canvas");
+    if (!canvas) return;
+    const dataUrl = canvas.toDataURL("image/png");
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.write(`
+        <!DOCTYPE html>
+        <html dir="rtl"><head><title>طباعة شهادة الشكر</title>
+        <style>body{margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;background:#fff;}img{max-width:100%;max-height:96vh;}</style>
+        </head><body><img src="${dataUrl}" onload="window.print()" /></body></html>
+      `);
+      win.document.close();
+    }
+  },
+
+  // احتفالية النجوم المتطايرة
+  launchConfetti() {
+    const colors = ["#ec4899", "#f59e0b", "#10b981", "#8b5cf6", "#0ea5e9"];
+    for (let i = 0; i < 28; i++) {
+      const el = document.createElement("div");
+      el.className = "confetti-piece";
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.backgroundColor = colors[i % colors.length];
+      el.style.animationDuration = 1.6 + Math.random() * 1.4 + "s";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3100);
+    }
+  },
+
+  shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  },
+
+  escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  },
+
+  escapeJs(str) {
+    return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  }
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  window.App.init();
+});

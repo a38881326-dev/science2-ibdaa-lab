@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>نجمات مختبر الإبداع | الخطط الإثرائية لمادة العلوم — الصف الثاني الابتدائي</title>
+  <meta name="description" content="منصة الخطط الإثرائية التفاعلية لطالبات الصف الثاني الابتدائي المتفوقات في مادة العلوم — الابتدائية الحادية والستون — إشراف المعلمة أ. وفاء الرضيان" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 15%, rgba(244, 114, 182, 0.16), transparent 34%),
+        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.16), transparent 32%),
+        radial-gradient(circle at 50% 88%, rgba(250, 204, 21, 0.15), transparent 38%),
+        linear-gradient(180deg, #fffafc 0%, #f0fdfa 52%, #fefce8 100%);
+      min-height: 100vh;
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      width: 11px;
+      height: 16px;
+      border-radius: 3px;
+      z-index: 9999;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(560deg); opacity: 0; }
+    }
+
+    .race-track-car {
+      transition: right 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-pink-200 selection:text-pink-900">
+
+  <!-- الشريط العلوي الثابت -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b-2 border-pink-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <button onclick="App.showView('home')" class="flex items-center gap-2.5 text-right group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-500 via-purple-500 to-amber-400 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition">
+          🔬
+        </div>
+        <div>
+          <div class="text-sm sm:text-base font-black text-slate-800 leading-tight">نجمات مختبر الإبداع</div>
+          <div class="text-[11px] font-bold text-slate-500">الابتدائية الحادية والستون • علوم ثاني ابتدائي ف١</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <div id="header-student-pill"></div>
+        <button
+          id="header-sound-btn"
+          onclick="App.toggleSound()"
+          class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-base transition"
+          title="الصوت"
+        >
+          🔊
+        </button>
+        <button
+          onclick="TeacherDashboard.openAuthModal()"
+          class="px-3 py-2 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1"
+        >
+          <span>👩‍🏫</span><span class="hidden sm:inline">بوابة المعلمة</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي المتغير -->
+  <main class="px-3 sm:px-6 pt-5">
+    <div id="view-home"></div>
+    <div id="view-island" class="hidden"></div>
+    <div id="view-cert" class="hidden"></div>
+    <div id="view-teacher" class="hidden"></div>
+  </main>
+
+  <!-- تذييل رسمي أنيق -->
+  <footer class="border-t border-pink-200/80 bg-white/70 backdrop-blur py-5 px-4 text-center text-xs text-slate-600 font-bold space-y-1">
+    <div>🌟 منصة «نجمات مختبر الإبداع» — الخطط الإثرائية لطالبات الصف الثاني الابتدائي المتفوقات (مادة العلوم ف١)</div>
+    <div>
+      الابتدائية الحادية والستون • إعداد وإشراف المعلمة: <span class="text-pink-700">أ. وفاء الرضيان</span> • مديرة المدرسة: <span class="text-emerald-700">أ. حليمة زبير هوساوي</span>
+    </div>
+  </footer>
+
+  <!-- نافذة كلمة مرور المعلمة -->
+  <div id="teacher-pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-purple-200 space-y-4 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-3xl">🔐</div>
+      <div>
+        <h3 class="text-lg font-black text-slate-800">بوابة المعلمة أ. وفاء الرضيان</h3>
+        <p class="text-xs text-slate-500 font-semibold mt-1">أدخلي رمز المرور الخاص بالمعلمة لعرض التقارير والإحصائيات</p>
+      </div>
+      <input
+        id="teacher-pin-input"
+        type="password"
+        onkeydown="if(event.key==='Enter') TeacherDashboard.verifyPin()"
+        placeholder="رمز المرور (الافتراضي: 2030)"
+        class="w-full px-4 py-3 rounded-2xl border-2 border-purple-200 text-center text-lg font-black focus:outline-none focus:border-purple-600"
+      />
+      <div id="teacher-pin-error" class="hidden text-xs font-extrabold text-rose-600">
+        رمز المرور غير صحيح، حاولي مرة أخرى 🌸
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="TeacherDashboard.verifyPin()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm font-black shadow-md">
+          دخول للوحة التقارير
+        </button>
+        <button onclick="TeacherDashboard.closeAuthModal()" class="px-4 py-3 rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة أو تعديل طالبة يدوياً من قِبل المعلمة -->
+  <div id="teacher-add-student-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-pink-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="add-modal-title" class="text-lg font-black text-slate-800">➕ إضافة / تعديل بيانات طالبة</h3>
+        <button onclick="TeacherDashboard.closeStudentModal()" class="text-slate-400 hover:text-slate-700 font-black">✕</button>
+      </div>
+      <input type="hidden" id="edit-student-original-key" value="" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم الطالبة:</label>
+          <input id="modal-student-name" type="text" placeholder="مثال: لمى محمد" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-pink-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">الفصل:</label>
+          <select id="modal-student-class" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-pink-500">
+            <option value="ثاني ١">ثاني ١</option>
+            <option value="ثاني ٢">ثاني ٢</option>
+            <option value="ثاني ٣">ثاني ٣</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">الفصول الإثرائية المنجزة (اختياري لاعتماد الشهادة مباشرة):</label>
+          <div id="modal-student-islands" class="grid grid-cols-1 gap-1.5 max-h-40 overflow-y-auto p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 pt-2">
+        <button onclick="TeacherDashboard.saveStudentFromModal()" class="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md">
+          💾 حفظ بيانات الطالبة
+        </button>
+        <button onclick="TeacherDashboard.closeStudentModal()" class="px-4 py-3 rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إعداد رابط الواتساب والمزامنة السحابية -->
+  <div id="cloud-sync-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border-2 border-sky-200 space-y-4 my-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-slate-800">📲 رابط دعوة الواتساب وإعدادات المزامنة السحابية</h3>
+        <button onclick="TeacherDashboard.closeCloudModal()" class="text-slate-400 hover:text-slate-700 text-lg font-black">✕</button>
+      </div>
+
+      <!-- نسخ رسالة الدعوة للواتساب -->
+      <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+        <div class="text-xs sm:text-sm font-black text-emerald-900">١. رابط الدخول الجاهز لإرساله للطالبات عبر الواتساب:</div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="whatsapp-share-link-box" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-white border border-emerald-300 text-xs font-mono text-left" dir="ltr" />
+          <button onclick="TeacherDashboard.copyWhatsAppInvitation()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shrink-0">
+            💬 نسخ رسالة دعوة الواتساب
+          </button>
+        </div>
+      </div>
+
+      <!-- إعدادات رمز المعلمة والربط السحابي -->
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">رمز مرور المعلمة السري:</label>
+          <input id="cloud-teacher-pin-input" type="text" class="w-full sm:w-52 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">
+            رابط المزامنة السحابية الفورية (Firebase Realtime DB أو Google Sheets Web App):
+          </label>
+          <input
+            id="cloud-sync-url-input"
+            type="url"
+            dir="ltr"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
+          />
+          <p class="text-[11px] text-slate-500 mt-1">
+            عند وضع رابط سحابي هنا وحفظه، يُدمج تلقائياً في رابط دعوة الواتساب لتصل إنجازات جميع الطالبات من هواتفهن إلى تقريركِ ولوحة الشرف مباشرة!
+          </p>
+        </div>
+
+        <details class="bg-slate-50 rounded-2xl p-3 border border-slate-200 text-xs">
+          <summary class="font-extrabold text-sky-800 cursor-pointer">
+            📘 طريقة ربط مجانية ١٠٠٪ بملف Google Sheets خاص بكِ في دقيقة واحدة (اضغطي للعرض)
+          </summary>
+          <div class="mt-2.5 space-y-2 text-slate-600 leading-relaxed">
+            <ol class="list-decimal pr-5 space-y-1">
+              <li>افتحي ملف Google Sheets جديد في حسابكِ، ومن القائمة العلوية اختاري <strong>الامتدادات (Extensions) ← Apps Script</strong>.</li>
+              <li>احذفي أي نص موجود والصقي الكود التالي بالضغط على زر النسخ أدناه، ثم اضغطي <strong>نشر (Deploy) ← نشر جديد (New deployment)</strong>.</li>
+              <li>اختاري النوع <strong>تطبيق ويب (Web app)</strong>، واجعلي الوصول <strong>أي شخص (Anyone)</strong>، ثم انسخي الرابط الناتج والصقيه في الخانة أعلاه!</li>
+            </ol>
+            <div class="flex justify-end">
+              <button type="button" onclick="TeacherDashboard.copyAppsScript()" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-bold text-xs">📋 نسخ كود Google Sheets</button>
+            </div>
+            <textarea id="apps-script-code-box" readonly rows="4" dir="ltr" class="w-full p-2 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px]"></textarea>
+          </div>
+        </details>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="TeacherDashboard.saveCloudSettings()" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-black shadow-sm">
+          💾 حفظ الإعدادات وتوليد الرابط
+        </button>
+        <button onclick="TeacherDashboard.closeCloudModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/avatars.js"></script>
+  <script src="js/curriculum.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/certificates.js"></script>
+  <script src="js/teacher.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
