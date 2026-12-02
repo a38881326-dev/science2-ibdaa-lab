@@ -144,6 +144,9 @@ window.App = {
             : this.renderLoggedInHeroBanner(stu, quote)
         }
 
+        <!-- بلورة / واحة الإبداع التراكمية (يكتمل جزء منها مع كل فصل حتى تكتمل الفصول الخمسة!) -->
+        ${this.renderProgressiveOasisWidget(stu)}
+
         <!-- خريطة الجزر العلمية الخمس (تظهر بوضوح الوحدات والفصول والدروس) -->
         <section class="space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -211,7 +214,7 @@ window.App = {
                 🔬 نجمات مختبر الإبداع 🌟
               </h2>
               <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
-                كل طالبة تنجز تحدياتها يضيء اسمها وصورتها الرمزية هنا تلقائياً بكل فخر!
+                لوحة الشرف الذهبية المخصصة للبطلات اللواتي أتممن جميع الفصول الخمسة كاملة (٥ / ٥)! 👑
               </p>
             </div>
             <div class="text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-2xl">
@@ -223,9 +226,9 @@ window.App = {
             honorList.length === 0
               ? `
                 <div class="text-center py-10 px-4 rounded-2xl bg-gradient-to-b from-pink-50/70 to-amber-50/70 border-2 border-dashed border-pink-200 space-y-2">
-                  <div class="text-5xl animate-bounce">🌟</div>
-                  <div class="text-lg font-black text-pink-900">كوني أول نجمة يضيء اسمها في لوحة «نجمات مختبر الإبداع»!</div>
-                  <p class="text-xs sm:text-sm text-slate-600 font-medium">سجلي اسمكِ فوق وابدئي بأي جزيرة علمية ليظهر اسمكِ ووسامكِ هنا فوراً.</p>
+                  <div class="text-5xl animate-bounce">👑</div>
+                  <div class="text-lg font-black text-pink-900">أكملي الجزر العلمية الخمس ليضيء اسمكِ وصورتكِ في «نجمات مختبر الإبداع»!</div>
+                  <p class="text-xs sm:text-sm text-slate-600 font-medium">كل فصل تنهينه يبني جزءاً جديداً في واحتكِ العلمية، وعند اكتمال الفصول الـ ٥ تتوجين هنا رسمياً!</p>
                 </div>
               `
               : `
@@ -392,6 +395,176 @@ window.App = {
     `;
   },
 
+  // واحة كوكب الإبداع التفاعلية (يكتمل جزء حي منها عند إنهاء كل فصل حتى تكتمل الفصول الـ ٥ وتدخل الطالبة لوحة الشرف!)
+  renderProgressiveOasisWidget(stu) {
+    const doneMap = (stu && stu.completedIslands) || {};
+    const c1 = Boolean(doneMap["island-1"]);
+    const c2 = Boolean(doneMap["island-2"]);
+    const c3 = Boolean(doneMap["island-3"]);
+    const c4 = Boolean(doneMap["island-4"]);
+    const c5 = Boolean(doneMap["island-5"]);
+    const count = [c1, c2, c3, c4, c5].filter(Boolean).length;
+
+    const pieces = [
+      { done: c1, icon: "🌸", label: "١. أزهار النبات" },
+      { done: c2, icon: "🦋", label: "٢. فراشات الموطن" },
+      { done: c3, icon: "☀️", label: "٣. شمس السلسلة" },
+      { done: c4, icon: "🌲", label: "٤. غابات رغدان" },
+      { done: c5, icon: "🌊", label: "٥. أنهار وجبال الأرض" }
+    ];
+
+    return `
+      <section class="bg-white rounded-3xl p-4 sm:p-6 border-2 border-purple-200 shadow-md">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <!-- الرسم التفاعلي الذي ينبض بالحياة تدريجياً مع كل فصل -->
+          <div class="md:col-span-5">
+            <div class="rounded-2xl overflow-hidden border-2 ${count === 5 ? "border-amber-400 shadow-lg ring-2 ring-amber-200" : "border-sky-200"}">
+              <svg viewBox="0 0 320 170" class="w-full h-auto block">
+                <!-- السماء (تشرق وتتلألأ في الفصل ٣) -->
+                <rect width="320" height="170" fill="${c3 ? "#bae6fd" : "#f1f5f9"}"/>
+                <!-- الشمس الذهبية (الفصل ٣) -->
+                <g opacity="${c3 ? "1" : "0.18"}">
+                  <circle cx="272" cy="36" r="22" fill="${c3 ? "#facc15" : "#cbd5e1"}"/>
+                  <circle cx="272" cy="36" r="29" fill="${c3 ? "#fde047" : "#e2e8f0"}" opacity="0.35"/>
+                </g>
+                <!-- الجبال والشلال والماء العذب (الفصل ٥) -->
+                <g opacity="${c5 ? "1" : "0.18"}">
+                  <polygon points="15,135 78,48 142,135" fill="${c5 ? "#78716c" : "#cbd5e1"}"/>
+                  <polygon points="62,70 78,48 94,70" fill="#ffffff"/>
+                  <path d="M78 70 Q88 105 70 145 L125 170 L45 170 Z" fill="${c5 ? "#38bdf8" : "#cbd5e1"}"/>
+                </g>
+                <!-- أرض الواحة الخضراء -->
+                <path d="M0 128 Q160 108 320 128 L320 170 L0 170 Z" fill="${c1 || c4 ? "#4ade80" : "#e2e8f0"}"/>
+                <!-- أشجار الغابة وغابة رغدان (الفصل ٤) -->
+                <g opacity="${c4 ? "1" : "0.18"}">
+                  <rect x="216" y="96" width="8" height="34" fill="#78350f"/>
+                  <polygon points="220,52 198,100 242,100" fill="${c4 ? "#15803d" : "#94a3b8"}"/>
+                  <polygon points="220,68 202,108 238,108" fill="${c4 ? "#16a34a" : "#94a3b8"}"/>
+                </g>
+                <!-- الأزهار والنباتات (الفصل ١) -->
+                <g opacity="${c1 ? "1" : "0.2"}">
+                  <line x1="145" y1="148" x2="145" y2="112" stroke="#15803d" stroke-width="4"/>
+                  <circle cx="145" cy="108" r="10" fill="${c1 ? "#ec4899" : "#94a3b8"}"/>
+                  <circle cx="145" cy="108" r="4" fill="#fef08a"/>
+                  <line x1="175" y1="152" x2="175" y2="120" stroke="#15803d" stroke-width="4"/>
+                  <circle cx="175" cy="116" r="9" fill="${c1 ? "#f43f5e" : "#94a3b8"}"/>
+                  <circle cx="175" cy="116" r="3.5" fill="#fef08a"/>
+                </g>
+                <!-- الفراشات والطيور المحلقة (الفصل ٢) -->
+                <g opacity="${c2 ? "1" : "0.18"}">
+                  <path d="M118 58 C108 46, 98 58, 112 64 C100 70, 110 78, 118 66 C126 78, 136 70, 124 64 C138 58, 128 46, 118 58Z" fill="${c2 ? "#a855f7" : "#94a3b8"}"/>
+                  <path d="M178 44 C170 36, 164 44, 174 48 C166 52, 172 58, 178 50 C184 58, 190 52, 182 48 C192 44, 186 36, 178 44Z" fill="${c2 ? "#ec4899" : "#94a3b8"}"/>
+                </g>
+                ${count === 5 ? `<text x="160" y="32" text-anchor="middle" font-size="22">👑 اكتملت واحة الإبداع!</text>` : ""}
+              </svg>
+            </div>
+          </div>
+
+          <!-- شرح التقدم نحو لوحة «نجمات مختبر الإبداع» -->
+          <div class="md:col-span-7 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base sm:text-lg font-black text-slate-800">
+                🌈 لوحة واحتي العلمية (${count} من ٥ فصول مكتملة)
+              </h3>
+              <span class="px-3 py-1 rounded-full text-xs font-black ${
+                count === 5 ? "bg-amber-200 text-amber-950" : "bg-purple-100 text-purple-800"
+              }">
+                ${count === 5 ? "👑 تأهلتِ لنجمات مختبر الإبداع!" : `باقي ${5 - count} للوصول للوحة الشرف`}
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-slate-600">
+              مع كل فصل تنهينه ينبض جزء جديد بالحياة في واحتكِ! وعند إكمال الفصول الخمسة كلها تتوجين في لوحة الشرف <strong>«نجمات مختبر الإبداع»</strong> 🌟
+            </p>
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+              ${pieces
+                .map(
+                  (p) => `
+                  <div class="p-2 rounded-2xl border-2 text-center ${
+                    p.done
+                      ? "bg-emerald-50 border-emerald-400 text-emerald-900 shadow-sm"
+                      : "bg-slate-50 border-slate-200 text-slate-400 opacity-70"
+                  }">
+                    <div class="text-xl sm:text-2xl">${p.done ? p.icon : "🔒"}</div>
+                    <div class="text-[10px] sm:text-[11px] font-extrabold leading-tight mt-1">${p.label}</div>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+            ${count === 5 && stu ? `<div class="pt-2">${this.renderTeacherNoteBoxHTML(stu)}</div>` : ""}
+          </div>
+        </div>
+      </section>
+    `;
+  },
+
+  // صندوق «اكتبي كلمة لمعلمتكِ أ. وفاء الرضيان» يظهر بعد إنجاز الشهادات الخمس كاملة!
+  renderTeacherNoteBoxHTML(stu) {
+    const quickChips = [
+      "أحبكِ معلمتي وفاء شكراً لكِ 💖",
+      "أجمل حصة علوم مع معلمتي أ. وفاء 🌸",
+      "شكراً معلمتي الغالية استمتعت باللعب والتعلم 🌟"
+    ];
+    return `
+      <div class="p-4 rounded-2xl bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 text-right space-y-2.5 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-black text-pink-900">
+            💌 اكتبي كلمة جميلة لمعلمتكِ ${window.SCHOOL_CONFIG.teacherName} بمناسبة إتمامكِ الفصول الخمسة:
+          </div>
+          ${stu.teacherNote ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black">تم الإرسال ✅</span>` : ""}
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          ${quickChips
+            .map(
+              (ch) => `
+              <button
+                type="button"
+                onclick="document.getElementById('student-teacher-note-input').value='${ch}';"
+                class="px-2.5 py-1 rounded-full bg-white hover:bg-pink-100 border border-pink-200 text-[11px] font-extrabold text-pink-800 transition"
+              >
+                ${ch}
+              </button>
+            `
+            )
+            .join("")}
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="student-teacher-note-input"
+            type="text"
+            maxlength="140"
+            value="${this.escapeHtml(stu.teacherNote || "")}"
+            placeholder="اكتبي رسالتكِ الحلوة لمعلمتكِ هنا..."
+            class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-pink-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-pink-500"
+          />
+          <button
+            type="button"
+            onclick="App.submitTeacherNote()"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 hover:opacity-95 text-white text-xs sm:text-sm font-black shadow-sm shrink-0 transition"
+          >
+            💝 إرسال لمعلمتي
+          </button>
+        </div>
+        <div id="teacher-note-saved-msg" class="hidden text-xs font-black text-emerald-700">
+          🎉 وصلت كلمتكِ الجميلة إلى معلمتكِ ${window.SCHOOL_CONFIG.teacherName}!
+        </div>
+      </div>
+    `;
+  },
+
+  submitTeacherNote() {
+    const inp = document.getElementById("student-teacher-note-input");
+    const txt = (inp ? inp.value : "").trim();
+    if (!txt) return;
+    window.SoundFX.celebrate();
+    this.launchConfetti();
+    window.DataStore.saveTeacherNote(txt);
+    const msg = document.getElementById("teacher-note-saved-msg");
+    if (msg) msg.classList.remove("hidden");
+  },
+
   renderIslandCard(isl, stu) {
     const isDone = Boolean(stu && stu.completedIslands && stu.completedIslands[isl.id]);
     const doneGamesInIsland = stu
@@ -483,6 +656,11 @@ window.App = {
                   : `🎮 أنجزت ${gamesCount} تحديات إثرائية`
               }
             </div>
+            ${
+              hStu.teacherNote
+                ? `<div class="mt-1.5 p-2 rounded-xl bg-pink-50 border border-pink-200 text-[11px] font-bold text-pink-900 leading-snug">💌 لمعلمتي: «${this.escapeHtml(hStu.teacherNote)}»</div>`
+                : ""
+            }
           </div>
         </div>
       </div>
@@ -790,9 +968,10 @@ window.App = {
                 `;
               })
               .join("")}
-          <!-- البطاقات المصورة المتاحة للاختيار -->
+          </div>
         </div>
 
+        <!-- البطاقات المصورة المتاحة للاختيار -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           ${shuffledSteps
             .map((st) => {
@@ -1080,6 +1259,9 @@ window.App = {
         ${isLastGame ? "🎓 استلمي وسامكِ وشهادة الشكر!" : "🚀 انطلقي للعبة التالية!"}
       </button>
     `;
+    setTimeout(() => {
+      try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+    }, 80);
   },
 
   goToNextGameInIsland() {
@@ -1192,6 +1374,12 @@ window.App = {
           <p class="text-[11px] text-slate-500 font-bold sm:hidden">
             📱 في الجوال: اضغطي الزر الوردي بالأسفل أو اضغطي مطولاً على صورة الشهادة لحفظها في الاستوديو!
           </p>
+
+          ${
+            !explicitStudent && Object.keys(stu.completedIslands || {}).length >= 5
+              ? this.renderTeacherNoteBoxHTML(stu)
+              : ""
+          }
 
           <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-center gap-2.5 pt-1">
             <button

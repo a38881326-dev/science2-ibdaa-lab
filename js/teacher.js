@@ -193,6 +193,9 @@ function getOrCreateSheet_() {
         <!-- لوحة التحليل الإحصائي والبياني المتكامل -->
         ${this.renderStatisticalAnalyticsSection(stats, allStats)}
 
+        <!-- رسائل الشكر والمحبة من الطالبات المتوجات لمعلمتهن أ. وفاء الرضيان -->
+        ${this.renderStudentNotesWall(allStats.students)}
+
         <!-- أزرار الطباعة والتصدير الرسمية (التقرير المتكامل + استمارة الوزارة + Excel) -->
         <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 rounded-3xl p-5 border-2 border-emerald-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -595,6 +598,33 @@ function getOrCreateSheet_() {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    `;
+  },
+
+  renderStudentNotesWall(students) {
+    const withNotes = (students || []).filter((s) => s.teacherNote);
+    if (withNotes.length === 0) return "";
+    return `
+      <div class="bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 rounded-3xl p-5 sm:p-6 border-2 border-pink-200 shadow-sm space-y-3">
+        <h3 class="text-base sm:text-lg font-black text-pink-900 flex items-center gap-2">
+          <span>💌</span><span>كلمات الشكر والمحبة من طالباتكِ المتوجات بالخمسة فصول (${withNotes.length})</span>
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${withNotes
+            .map(
+              (s) => `
+              <div class="p-3.5 rounded-2xl bg-white border border-pink-200 shadow-sm space-y-1">
+                <div class="flex items-center justify-between text-xs font-extrabold">
+                  <span class="text-slate-800">👑 ${this.escapeHtml(s.displayName)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">${this.escapeHtml(s.className)}</span>
+                </div>
+                <p class="text-xs sm:text-sm font-bold text-pink-800 leading-relaxed pt-1">«${this.escapeHtml(s.teacherNote)}»</p>
+              </div>
+            `
+            )
+            .join("")}
         </div>
       </div>
     `;

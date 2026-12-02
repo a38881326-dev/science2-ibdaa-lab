@@ -238,6 +238,17 @@
       return stu;
     },
 
+    saveTeacherNote(noteText) {
+      const stu = this.getCurrentStudent();
+      if (!stu) return null;
+      stu.teacherNote = String(noteText || "").trim();
+      stu.teacherNoteAt = new Date().toISOString();
+      stu.lastActiveAt = stu.teacherNoteAt;
+      this.saveLocal();
+      this.pushStudentToCloud(stu);
+      return stu;
+    },
+
     getAllStudentsSorted() {
       return Object.values(this.records).sort((a, b) => {
         const certsDiff = Object.keys(b.completedIslands || {}).length - Object.keys(a.completedIslands || {}).length;
@@ -249,9 +260,9 @@
     },
 
     getHonorBoardStudents() {
-      // الطالبات اللاتي أنجزن لعبة واحدة على الأقل أو حصلن على شهادة يظهرن في لوحة "نجمات مختبر الإبداع"
+      // تظهر الطالبة في لوحة الشرف «نجمات مختبر الإبداع» حصرياً بعد إتمام الفصول الخمسة كاملة (٥ من ٥)
       return this.getAllStudentsSorted().filter(
-        (s) => Object.keys(s.completedGames || {}).length > 0 || Object.keys(s.completedIslands || {}).length > 0
+        (s) => Object.keys(s.completedIslands || {}).length >= window.ENRICHMENT_ISLANDS.length
       );
     },
 
@@ -309,9 +320,14 @@
           loc.completedIslands = Object.assign({}, rem.completedIslands || {}, loc.completedIslands || {});
           loc.stars = Math.max(loc.stars || 0, rem.stars || 0);
           loc.visitsCount = Math.max(loc.visitsCount || 1, rem.visitsCount || 1);
+          if (rem.teacherNote && !loc.teacherNote) {
+            loc.teacherNote = rem.teacherNote;
+            loc.teacherNoteAt = rem.teacherNoteAt;
+          }
           if (rem.lastActiveAt && (!loc.lastActiveAt || rem.lastActiveAt > loc.lastActiveAt)) {
             loc.lastActiveAt = rem.lastActiveAt;
             if (rem.avatarId) loc.avatarId = rem.avatarId;
+            if (rem.teacherNote) loc.teacherNote = rem.teacherNote;
           }
         }
       });
